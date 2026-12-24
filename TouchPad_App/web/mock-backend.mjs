@@ -41,7 +41,12 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(json));
   };
   if (request.url === "/api/info") return reply(200, examples["info.json"]);
-  const { question } = JSON.parse(body);
+  let question;
+  try {
+    ({ question } = JSON.parse(body));
+  } catch {
+    question = "invalid_question";
+  }
   setTimeout(() => reply(...answer(question)), question === "slow" ? 6_000 : 300);
 });
 

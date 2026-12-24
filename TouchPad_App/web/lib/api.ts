@@ -9,24 +9,34 @@ export class ApiError extends Error {
   }
 }
 
-const unreachable = () =>
-  new ApiError("unreachable", "No answer came back. Check your internet connection, then try again.");
+function parseJson(text: string) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   let reply: Response;
-  let body;
+  let text: string;
   try {
     reply = await fetch(path, init);
-    body = await reply.json();
+    text = await reply.text();
   } catch (cause) {
     if (init.signal?.aborted) throw cause;
-    throw unreachable();
+    throw new ApiError(
+      "unreachable",
+      "No answer came back. Check your internet connection, then try again.",
+    );
   }
-  if (reply.ok) return body;
+  const body = parseJson(text);
+  if (reply.ok && body) return body;
   if (body?.error?.code && body.error.message) {
     throw new ApiError(body.error.code, body.error.message);
   }
-  throw unreachable();
+  // Something did answer, just not in the agreed shape, so the connection isn't to blame.
+  throw new ApiError("internal_error", "The answer couldn't be read. Try it again.");
 }
 
 export const getInfo = (signal: AbortSignal) => request<Info>("/api/info", { signal });

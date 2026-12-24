@@ -24,6 +24,7 @@ body {
   color: var(--ink);
   font: 400 1rem/1.5 "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 h1,
@@ -414,6 +415,7 @@ footer {
   }
 
   .results td {
+    min-width: 0;
     padding: 0;
     border: 0;
   }

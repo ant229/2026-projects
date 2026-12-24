@@ -2,6 +2,8 @@
 
 One page: a search box and a results table. The browser only calls `/api/...` on this server, which
 passes the request to the search API at `BACKEND_URL` (default `http://127.0.0.1:8000`).
+To change it, set it in the shell or in `web/.env.local`. The shared `../.env` is not read here,
+because it holds the database logins.
 
 ```bash
 npm ci

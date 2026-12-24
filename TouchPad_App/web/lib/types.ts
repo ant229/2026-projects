@@ -9,5 +9,5 @@ export type SwimResult = Schemas["SwimResult"];
 export type Sort = Schemas["SearchFilters"]["sort"];
 export type ErrorResponse = Schemas["ErrorResponse"];
 
-/** "unreachable" is the page's own: no usable reply arrived at all. */
+/** "unreachable" is the page's own: no reply arrived at all. */
 export type ErrorCode = Schemas["ErrorBody"]["code"] | "unreachable";

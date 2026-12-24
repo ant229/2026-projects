@@ -138,6 +138,14 @@ test("a lost connection can be retried", async () => {
   expect(asked).toEqual(["fastest otters", "fastest otters"]);
 });
 
+test("a reply that isn't in the agreed shape doesn't blame the visitor's connection", async () => {
+  searchReply = async () => new Response("Internal Server Error", { status: 500 });
+  await ask("fastest otters");
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("That search failed");
+  expect(alert.textContent).not.toContain("internet");
+});
+
 test("an empty or overlong question is caught before it is sent", async () => {
   await ask("   ");
   expect(screen.getByRole("alert").textContent).toContain("Type a question first");
