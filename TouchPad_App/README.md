@@ -24,18 +24,19 @@ Do this once, from this folder:
 
 ```bash
 cp .env.example .env
-db/setup.sh                        # creates the database with sample data
+# Create the database with sample data:
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres db/setup.sh
 (cd backend && uv sync)
 (cd web && npm ci)
 ```
 
-`.env` holds your logins and is never committed. It expects a PostgreSQL user `postgres` with the
-password `postgres`. If yours is different:
+`.env` holds your logins and is never committed. Both it and the `db/setup.sh` line expect a PostgreSQL
+user `postgres` with the password `postgres`. `db/setup.sh` doesn't read `.env`, so if your login is
+different, change both:
 
-- **Another password:** change `DATABASE_URL` in `.env`, and run
-  `PGHOST=localhost PGUSER=postgres PGPASSWORD=yourpassword db/setup.sh`.
+- **Another password:** put it in `DATABASE_URL` in `.env`, and in `PGPASSWORD` in the command.
 - **PostgreSQL from Homebrew on a Mac:** there is no `postgres` user. Set
-  `DATABASE_URL=postgresql://localhost:5432/touchpad` in `.env`, and `db/setup.sh` works as it is.
+  `DATABASE_URL=postgresql://localhost:5432/touchpad` in `.env`, and run plain `db/setup.sh`.
 
 ## Run it
 
@@ -69,7 +70,7 @@ in `.env` as `ANTHROPIC_API_KEY` and restart the search API. Each question then 
 | To do this | Run this |
 | --- | --- |
 | Load the sample data again | `cd backend && uv run --env-file ../.env python -m touchpad.ingest` |
-| Start over with a new database | stop the search API, then `db/setup.sh --reset` (deletes everything in it) |
+| Start over with a new database | stop the search API, then run your `db/setup.sh` line again with `--reset` on the end (deletes everything in the database) |
 | Test the search and loader | `cd backend && uv run --env-file ../.env pytest` |
 | Test the page | `cd web && npm test` |
 | Test the whole app while it runs | see [qa/README.md](qa/README.md) |
