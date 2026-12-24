@@ -20,7 +20,9 @@ def test_cannot_change_anything(reader, statement):
     # The login starts read-only, but any session can switch that off. Permissions must hold alone.
     reader.execute("SET default_transaction_read_only = off")
     with pytest.raises((errors.InsufficientPrivilege, errors.ObjectNotInPrerequisiteState)):
-        reader.execute(statement)
+        # Always undone, so a login with too many permissions fails the test without losing data.
+        with reader.transaction(force_rollback=True):
+            reader.execute(statement)
 
 
 @pytest.mark.parametrize("table", ["swimmers", "results", "teams", "meets", "splits"])

@@ -26,7 +26,7 @@ def setting(name: str, default: str) -> str:
         for line in env_file.read_text(encoding="utf-8").splitlines():
             key, _, value = line.partition("=")
             if key.strip() == name and value.strip():
-                return value.strip()
+                return value.strip().strip("'\"")
     return default
 
 
