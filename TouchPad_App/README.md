@@ -55,6 +55,9 @@ npm run dev
 
 Then open <http://localhost:3000>. Press Ctrl+C in each terminal to stop.
 
+When showing it to someone, use `npm run build && npm start` in terminal 2 instead. It's faster and
+hides the developer badge in the corner.
+
 Keep `--no-proxy-headers`. Without it, a caller can fake their address and get around the limit of
 30 searches a minute.
 
@@ -66,7 +69,7 @@ in `.env` as `ANTHROPIC_API_KEY` and restart the search API. Each question then 
 | To do this | Run this |
 | --- | --- |
 | Load the sample data again | `cd backend && uv run --env-file ../.env python -m touchpad.ingest` |
-| Start over with a new database | `db/setup.sh --reset` (deletes everything in it) |
+| Start over with a new database | stop the search API, then `db/setup.sh --reset` (deletes everything in it) |
 | Test the search and loader | `cd backend && uv run --env-file ../.env pytest` |
 | Test the page | `cd web && npm test` |
 | Test the whole app while it runs | see [qa/README.md](qa/README.md) |
