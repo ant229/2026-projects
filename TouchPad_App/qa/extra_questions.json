@@ -694,6 +694,11 @@
       "reason": "not_in_data"
     },
     {
+      "question": "How old is Nico Falkenrath?",
+      "status": "unsupported",
+      "reason": "not_in_data"
+    },
+    {
       "question": "asdfgh",
       "status": "unsupported",
       "reason": "not_understood"

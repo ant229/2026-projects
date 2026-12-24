@@ -50,6 +50,7 @@ UNSUPPORTED = [
     ("Fastest 200 breaststrokers in Maryland", "other_region"),
     ("How has Leif Sandoval-Reyes improved over the years?", "not_in_data"),
     ("What is Nico Falkenrath's home address?", "not_in_data"),
+    ("How old is Nico Falkenrath?", "not_in_data"),
     ("asdfgh", "not_understood"),
     # Each has a part that can't be honoured, which must never be quietly dropped.
     ("Fastest swimmers under 15 years old", None),
