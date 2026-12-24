@@ -1,6 +1,7 @@
 """Reads a question with Claude. Claude only fills in a form; the form is checked afterwards."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Literal
 
@@ -12,6 +13,7 @@ from touchpad.search.wording import Unsupported, unsupported
 
 DEFAULT_MODEL = "claude-opus-5-6"
 MAX_LIMIT = 50
+TIME_LIMIT = 10.0  # seconds, for the whole call
 
 INSTRUCTIONS = """\
 You turn a question about swim results into search filters. The person never sees your reply; \
@@ -72,17 +74,29 @@ class ClaudeUnavailable(Exception):
 
 
 class ClaudeReader:
-    def __init__(self, client: anthropic.Anthropic, model: str = DEFAULT_MODEL):
+    def __init__(self, client: anthropic.Anthropic, model: str = DEFAULT_MODEL,
+                 time_limit: float = TIME_LIMIT):
         self._client = client
         self._model = model
+        self._time_limit = time_limit
+        # The SDK's timeout covers each network step, not the total, so calls are waited on here.
+        self._calls = ThreadPoolExecutor(max_workers=8, thread_name_prefix="claude")
 
     @classmethod
     def from_key(cls, api_key: str, model: str | None = None) -> "ClaudeReader":
         # No retries: the keyword reader answers sooner than a second attempt would.
-        client = anthropic.Anthropic(api_key=api_key, timeout=10.0, max_retries=0)
+        client = anthropic.Anthropic(api_key=api_key, timeout=TIME_LIMIT, max_retries=0)
         return cls(client, model or DEFAULT_MODEL)
 
     def read(self, question: str, today: date) -> SearchFilters | Unsupported:
+        call = self._calls.submit(self._ask, question, today)
+        try:
+            return call.result(timeout=self._time_limit)
+        except TimeoutError as error:
+            call.cancel()
+            raise ClaudeUnavailable("too slow") from error
+
+    def _ask(self, question: str, today: date) -> SearchFilters | Unsupported:
         content = json.dumps(
             {"today": today.isoformat(), "question": question}, ensure_ascii=False
         )
@@ -101,6 +115,8 @@ class ClaudeReader:
             reading = reply.parsed_output
             if reading.outcome != "answer":
                 return unsupported(reading.outcome)
+            if not all((name or "").isprintable() for name in (reading.swimmer_name, reading.team)):
+                raise ValueError("control characters in a name")
             fields = reading.model_dump(exclude={"outcome"})
             return SearchFilters(**{**fields, "limit": min(reading.limit, MAX_LIMIT)})
         except (anthropic.AnthropicError, ValueError) as error:

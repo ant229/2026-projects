@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 from datetime import date
 
 import anthropic
@@ -72,6 +73,7 @@ FAILURES = {
     "declines": lambda _: reply("", "refusal"),
     "cut off": lambda _: reply('{"outcome": "ans', "max_tokens"),
     "schema failed": lambda _: reply("", "schema_enforcement_failed"),
+    "control character": lambda _: reply(FORM | {"swimmer_name": "Nico\x00"}),
     "impossible filters": lambda _: reply(FORM | {"grad_year_min": 2029, "grad_year_max": 2027}),
 }
 
@@ -84,6 +86,17 @@ def test_keywords_answer_when_claude_fails(client, respond):
     client.app.state.claude = reader
     body = client.post("/api/search", json={"question": "top 5"}).json()
     assert (body["status"], len(body["results"])) == ("answered", 5)
+
+
+def test_the_time_limit_covers_the_whole_call():
+    def respond(request):
+        time.sleep(0.5)
+        return reply(FORM)
+
+    http = httpx2.Client(transport=httpx2.MockTransport(respond))
+    client = anthropic.Anthropic(api_key="test", http_client=http, max_retries=0)
+    with pytest.raises(ClaudeUnavailable, match="too slow"):
+        ClaudeReader(client, time_limit=0.05).read("top 5", TODAY)
 
 
 def test_claude_reads_first_when_it_works(client):

@@ -54,8 +54,10 @@ UNSUPPORTED_PATTERNS: list[tuple[UnsupportedReason, str]] = [
     ("not_in_data", r"\b(?:average|avg|mean|median|typical|percent\w*|slowest|splits?|seasons?)\b"),
     ("not_in_data", r"\b(?:progress\w*|improv\w*|history|trends?|over\s+(?:time|the\s+years))\b"),
     ("not_in_data", r"\b(?:phone|e-?mail|address|contact|instagram|birthdays?|age|height|weight)\b"),
+    # But not "class of 2027 or older".
+    ("not_in_data", r"(?<!or\s)(?<!and\s)\b(?:olds?|older|oldest|young|younger|youngest)\b"),
     ("not_in_data", r"\b(?:photos?|pictures?|coach\w*|commit\w*|records?|predict\w*|disqualified)\b"),
-    ("not_in_data", r"\bhow\s+many\s+(?:times|teams|clubs|meets)\b|\b(?:which|what)\s+(?:team|club)"),
+    ("not_in_data", r"\bhow\s+many\s+(?:times|meets)\b|\b(?:teams|clubs)\b"),
 ]
 CLASS_NAMES = re.compile(r"\b(?:freshm[ae]n|sophomores?|juniors?|seniors?)\b", re.I)
 # Upper case only, and leaving out the ones that are also words: IN, OR, ME, OK, HI, OH, PA, LA...
@@ -105,6 +107,14 @@ NUMBER_WORDS = {
         start=2,
     )
 } | {"thirty": "30", "forty": "40", "fifty": "50"}
+PLACE_LEADS = {"in", "at", "near", "around", "from"}
+NAME_LEADS = {"by", "is", "was", "has", "did", "does", "named"}
+NOT_NAMES = set(
+    "championship championships champs invitational invite classic open meet cup trials finals "
+    "relays week weekend month year today yesterday tomorrow last next this past "
+    "january february march april may june july august september october november december "
+    "monday tuesday wednesday thursday friday saturday sunday".split()
+)
 GONE = " | "  # left where a phrase was removed, so its neighbours don't join up
 
 
@@ -125,7 +135,9 @@ def _seconds(text: str) -> float:
 
 def _year(text: str) -> int:
     digits = text.strip("'")
-    return int(digits) if len(digits) == 4 else 2000 + int(digits)
+    if len(digits) == 4:
+        return int(digits)
+    return int(digits) + (1900 if int(digits) >= 50 else 2000)
 
 
 def _year_range(text: str, is_range: bool = False) -> tuple[int, int]:
@@ -236,28 +248,48 @@ class _Reading:
         def cross_out(word: re.Match) -> str:
             if word[0].lower() in FILLER:
                 self.has_signal |= word[0].lower() in SWIM_WORDS
-                return GONE
+                return "|" * len(word[0])
             return word[0]
 
+        # Same length as the original, so each leftover's place in the question is known.
         rest = WORD.sub(cross_out, self.text)
-        rest = re.sub(r"[?!.,;]+(?=\s|$)", GONE, rest)
-        for run in filter(None, (part.strip() for part in rest.split("|"))):
-            words = run.split()
-            if not all(WORD.fullmatch(word) for word in words):
+        rest = re.sub(r"[?!.,;]+(?=\s|\||$)", lambda marks: "|" * len(marks[0]), rest)
+        for part in re.finditer(r"[^|]+", rest):
+            run = part[0].strip()
+            if not run:
+                continue
+            if not all(WORD.fullmatch(word) for word in run.split()):
                 raise CannotAnswer("not_understood")
+            lead = self.word_before(part.start())
             phrase = re.sub(r"'s$|'$", "", run, flags=re.I)
             field = self.name_field(phrase, phrase != run)
-            if field is None and self.looks_like_a_name(phrase, phrase != run):
+            if field == "swimmer_name" and lead in PLACE_LEADS:
+                field = None  # "in Richmond" is a place, even if a swimmer is called Richmond
+            if field is None and self.looks_like_a_name(phrase, phrase != run, lead):
                 field = "swimmer_name"
             if field is None:
                 raise self.unknown(phrase)
             self.put(**{field: phrase})
 
-    def looks_like_a_name(self, phrase: str, possessive: bool) -> bool:
-        """True for an unknown "Jane Doe" or "Jane's": worth a search that finds nobody."""
+    def word_before(self, position: int) -> str | None:
+        words = re.findall(r"[\w']+|\|", self.text[:position].lower())
+        while words and words[-1] in ("the", "a", "an"):
+            words.pop()
+        return words[-1] if words else None
+
+    def looks_like_a_name(self, phrase: str, possessive: bool, lead: str | None) -> bool:
+        """True for an unknown "Jane Doe's" or "by Jane Doe": worth a search that finds nobody.
+
+        Capitals alone aren't enough, because places and meets have them too.
+        """
         words = phrase.split()
-        capitalised = all(w[0].isupper() and not w.isupper() for w in words)
-        return self.has_signal and capitalised and (possessive or 2 <= len(words) <= 4)
+        return (
+            self.has_signal
+            and all(w[0].isupper() and not w.isupper() for w in words)
+            and not NOT_NAMES & {w.lower() for w in words}
+            and lead not in PLACE_LEADS
+            and (possessive or (lead in NAME_LEADS and 2 <= len(words) <= 4))
+        )
 
     def unknown(self, phrase: str) -> CannotAnswer:
         if self.has_signal and len(phrase) <= 40 and len(phrase.split()) <= 3:
@@ -349,11 +381,12 @@ class _Reading:
         year = self.today.year
         if self.take(r"\bthis\s+year\b"):
             self.put(date_from=date(year, 1, 1), date_to=date(year, 12, 31))
-        if self.take(r"\blast\s+year\b"):
+        # "The last month" means the past 30 days or so, not the calendar month, so it's declined.
+        if self.take(r"(?<!\bthe\s)\blast\s+year\b"):
             self.put(date_from=date(year - 1, 1, 1), date_to=date(year - 1, 12, 31))
         if self.take(r"\bthis\s+month\b"):
             self.put(**month(year, self.today.month))
-        if self.take(r"\blast\s+month\b"):
+        if self.take(r"(?<!\bthe\s)\blast\s+month\b"):
             before = self.today.month - 1
             self.put(**(month(year, before) if before else month(year - 1, 12)))
         full_year = r"(?P<year>20\d{2})(?![\d:.-])"
@@ -420,6 +453,7 @@ class _Reading:
 
     def read(self) -> SearchFilters:
         self.full_names()
+        mentions_team = re.search(r"\b(?:team|club)\b", self.text, re.IGNORECASE)
         numbers = "|".join(NUMBER_WORDS)
         self.text = re.sub(
             rf"\b(?:{numbers})\b", lambda m: NUMBER_WORDS[m[0].lower()], self.text, flags=re.I
@@ -434,6 +468,8 @@ class _Reading:
         self.leftovers()
         if not self.has_signal:
             raise CannotAnswer("not_understood")
+        if mentions_team and "team" not in self.fields:
+            raise CannotAnswer("not_in_data")  # "fastest team": only swimmers can be ranked
         try:
             return SearchFilters(**self.fields)
         except ValidationError as error:
