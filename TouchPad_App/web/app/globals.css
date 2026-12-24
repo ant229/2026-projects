@@ -1,0 +1,509 @@
+:root {
+  --pad: #ffd21f;
+  --ink: #0d1216;
+  --ink-soft: #4b5760;
+  --line: #cfd6da;
+  --water: #0a5fae;
+  --alert: #b3261e;
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --wide: 80rem;
+  --stripe: 10rem;
+  color-scheme: light;
+  accent-color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 1rem/1.5 "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--water);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The pad: the yellow timing pad on a pool wall, with its black cross. The search bar is the
+   cross's arm, and the Search button sits where a swimmer would touch. */
+.pad {
+  background: var(--pad);
+  overflow: hidden;
+}
+
+.pad-inner {
+  position: relative;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 1.5rem var(--gutter) 4.5rem;
+}
+
+.pad-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--gutter) 0 auto;
+  width: var(--stripe);
+  background: var(--ink);
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-stretch: 115%;
+}
+
+h1 {
+  max-width: 15ch;
+  margin: 3.5rem calc(var(--stripe) + 2rem) 3rem 0;
+  font-size: clamp(2.5rem, 6.4vw, 5.5rem);
+  font-weight: 850;
+  font-stretch: 112%;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pad[data-asked="true"] .pad-inner {
+  padding-bottom: 2rem;
+}
+
+.pad[data-asked="true"] h1 {
+  max-width: none;
+  margin-block: 1rem 1.25rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.ask {
+  position: relative;
+}
+
+.ask label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 650;
+}
+
+.ask-bar {
+  display: flex;
+  background: var(--ink);
+}
+
+.ask-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 1.4rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.ask-bar input::placeholder {
+  color: #a5b0b7;
+  opacity: 1;
+}
+
+.ask-bar input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -8px;
+}
+
+.ask-bar button {
+  width: calc(var(--stripe) - 1.25rem);
+  margin: 0.625rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--pad);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 750;
+  transition: transform 80ms;
+}
+
+.ask-bar button:hover {
+  background: #fff;
+}
+
+.ask-bar button:active {
+  transform: scale(0.95);
+}
+
+.ask-bar button:focus-visible {
+  outline-color: #fff;
+}
+
+.ask-problem {
+  position: relative;
+  margin-top: 0.75rem;
+  margin-right: calc(var(--stripe) + 1rem);
+  font-weight: 650;
+}
+
+.sample {
+  border-bottom: 1px solid var(--line);
+}
+
+.sample p,
+main,
+footer {
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+.sample p {
+  padding-block: 0.75rem;
+}
+
+main {
+  min-height: 24rem;
+  padding-block: 2.5rem 4rem;
+}
+
+.count {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.understood,
+.advice {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+.advice {
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+
+/* Results */
+.results {
+  width: 100%;
+  margin-top: 1.75rem;
+  border-collapse: collapse;
+}
+
+.results th {
+  padding: 0 1rem 0.6rem 0;
+  border-bottom: 3px solid var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.results td {
+  padding: 0.85rem 1rem 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.results td.rank {
+  width: 3.5rem;
+  font-weight: 750;
+}
+
+.results td.swimmer {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.results td.time {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.results td:is(.time, .drop, .date) {
+  white-space: nowrap;
+}
+
+/* Whatever the list is sorted by is the answer, so it is the loudest thing in the row. */
+.results[data-sort="fastest"] td.time,
+.results[data-sort="biggest_drop"] td.drop,
+.results[data-sort="most_recent"] td.date {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.results[data-sort="fastest"] td.time {
+  font-size: 1.5rem;
+}
+
+.results[data-sort="biggest_drop"] td.drop,
+.results[data-sort="most_recent"] td.date {
+  font-size: 1.25rem;
+}
+
+.results .missing {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.loading-rows {
+  margin-top: 2.5rem;
+  border-top: 3px solid var(--ink);
+}
+
+.loading-rows div {
+  height: 3.6rem;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent 0 35%, #e6ebee 50%, transparent 65% 100%) 0 0 / 300% 100%;
+  animation: ripple 1.2s linear infinite;
+}
+
+@keyframes ripple {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Problems */
+.notice {
+  padding: 1.5rem;
+  border: 3px solid var(--alert);
+}
+
+.notice[data-kind="unsupported"] {
+  border-color: var(--ink);
+}
+
+.notice[data-kind="rate_limited"] {
+  border-color: var(--pad);
+  background: var(--pad);
+}
+
+.notice h2 {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.notice p {
+  margin-top: 0.35rem;
+  font-size: 1.125rem;
+}
+
+.retry {
+  margin-top: 1.25rem;
+  padding: 0.7rem 1.25rem;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 650;
+}
+
+/* Questions to pick from */
+.questions {
+  margin-top: 3rem;
+}
+
+.count:empty + .questions {
+  margin-top: 0;
+}
+
+.questions h2 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.questions ul {
+  padding: 0;
+  list-style: none;
+}
+
+.questions button {
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: var(--water);
+  font-size: 1.125rem;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.questions button:hover {
+  text-decoration-thickness: 3px;
+}
+
+.count:empty + .questions button {
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+}
+
+footer {
+  padding-block: 1.5rem 3rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* Below this the eight columns no longer fit, so each swim becomes a block. */
+@media (max-width: 60rem) {
+  .results,
+  .results tbody {
+    display: block;
+  }
+
+  .results thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .results tbody {
+    border-top: 3px solid var(--ink);
+  }
+
+  .results tbody tr {
+    display: grid;
+    grid-template: "rank swimmer time" "rank team drop" "rank grad date" "rank meet meet" / 2.25rem 1fr auto;
+    column-gap: 0.75rem;
+    align-items: baseline;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .results td {
+    padding: 0;
+    border: 0;
+  }
+
+  .results td.rank {
+    grid-area: rank;
+    width: auto;
+    font-size: 1.125rem;
+  }
+
+  .results td.swimmer {
+    grid-area: swimmer;
+  }
+
+  .results td.grad {
+    grid-area: grad;
+  }
+
+  .results td.team {
+    grid-area: team;
+  }
+
+  .results td.time {
+    grid-area: time;
+  }
+
+  .results td.drop {
+    grid-area: drop;
+  }
+
+  .results td.date {
+    grid-area: date;
+  }
+
+  .results td.meet {
+    grid-area: meet;
+    color: var(--ink-soft);
+  }
+
+  .results td:is(.time, .drop, .date) {
+    text-align: right;
+  }
+
+  /* The headings are hidden here, so a bare year needs saying what it is. */
+  .results td.grad:not(:has(.missing))::before {
+    content: "Class of ";
+  }
+}
+
+@media (max-width: 40rem) {
+  .pad {
+    --stripe: 3rem;
+  }
+
+  .pad-inner {
+    padding-bottom: 2.5rem;
+  }
+
+  h1 {
+    margin-block: 2rem;
+    margin-right: calc(var(--stripe) + 1rem);
+    font-size: clamp(2rem, 10.5vw, 2.75rem);
+    font-stretch: 100%;
+  }
+
+  .ask-bar {
+    display: block;
+    padding: 0.625rem;
+  }
+
+  .ask-bar input {
+    width: 100%;
+    padding: 0.9rem 0.6rem;
+    font-size: 1.125rem;
+  }
+
+  .ask-bar button {
+    width: 100%;
+    margin: 0.25rem 0 0;
+    padding: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-rows div {
+    animation: none;
+    background: none;
+  }
+
+  .ask-bar button {
+    transition: none;
+  }
+}
