@@ -39,7 +39,7 @@ have has had having get got gets getting find show give list see search look loo
 each both either other people person persons kid kids swimmer swimmers recruit recruits recruiting prospect prospects athlete athletes student students
 best good great strong top fast faster fastest quick quickest right now currently today there here what what's whats where when how many much one ones
 swim swims swimming swam race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
-team program interested study studying major majoring still not only just let's lets out more most least about around already really very class grade
+team program interested study studying major majoring still only just let's lets out more most least about around already really very class grade
 their under over sorted sort order rank ranked ranking first anyone someone somebody everybody everyone who's whos personal record pr pb prs bests career`.split(/\s+/));
 
 const REFINE = /^\s*(?:only|just|now|and|also|but|what about|how about|same|narrow|limit|make (?:it|that)|of (?:those|these|them)|which of|who of|actually|then)\b/i;
@@ -64,6 +64,12 @@ export function readQuestion(question, store, previous = null) {
     });
   };
   const refined = Boolean(previous) && REFINE.test(original);
+
+  // "Not" comes before everything else, or the words after it would be read as their opposite.
+  take(/\b(?:not|isn't|aren't|never) uncommitted\b/g, () => { f.committed = true; });
+  take(/\b(?:un|(?:not|never|hasn't|haven't|isn't|aren't)(?: \w+ing| been| yet| already| verbally)* |non-?)committed(?: yet)?\b|\b(?:no|without an?) commitments?(?: yet)?\b|\bstill (?:available|on the market|open)\b|\bavailable\b/g, () => { f.committed = false; });
+  // Nothing else can be excluded, so the whole phrase is reported instead of guessed at.
+  take(/\b(?:not|no|non|never|nor|neither|except(?: for)?|excluding|exclude|without|besides|(?<!\bat )least|\w+n't|cannot)\b[^,.;?!]*?(?=[,;?!]|\.(?!\d)|\s(?:but|who|with|whose)\b|$)/g, (whole) => { unread.push(whole.replace(/\0+/g, '…').trim()); });
 
   // Names first, so "Cole" or "Harper" are not mistaken for anything else.
   const names = [];
@@ -118,9 +124,15 @@ export function readQuestion(question, store, previous = null) {
     }
   }
 
-  take(/\b(?:un|not (?:yet )?|non-?)committed\b|\bstill (?:available|on the market|open)\b|\bavailable\b|\bhaven't committed(?: yet)?\b/g, () => { f.committed = false; });
   take(/\b(?:already |verbally )?committed\b/g, () => { f.committed = true; });
 
+  // There is no filter for a highest GPA.
+  const most = '(?:under|below|less than|lower than|worse than|at most|up to|maximum|max)';
+  const lower = '(?:or|and) (?:lower|below|under|less|worse)';
+  for (const pattern of [`${most}(?: an?| of)? [0-4](?:\\.\\d{1,2})? (?:gpas?|grade point)`, `gpas?(?: is| of| that's)? ${most}(?: an?)? [0-4](?:\\.\\d{1,2})?`,
+    `[0-4](?:\\.\\d{1,2})? ${lower} gpas?`, `[0-4](?:\\.\\d{1,2})? gpas? ${lower}`, `gpas?(?: of)? [0-4](?:\\.\\d{1,2})? ${lower}`]) {
+    take(new RegExp(`\\b${pattern}\\b`, 'g'), (whole) => { unread.push(whole); });
+  }
   const gpa = (_, a) => { f.gpaMin = Number(a); };
   take(/\bgpas?(?: (?:of|is|that's))?(?: (?:at least|above|over|higher than|better than|greater than|minimum))?\s*(?:of )?([0-4]\.\d{1,2}|[34])\b\+?(?: or (?:higher|better|above|up))?/g, gpa);
   take(/(?:\b(?:at least|above|over|higher than|better than|minimum)(?: an?)?\s+)?(?:\b)([0-4]\.\d{1,2}|[34])\+?(?: or (?:higher|better|above))?\s*(?:minimum )?gpas?\b(?: (?:or|and) (?:higher|better|above|up))?/g, gpa);
@@ -164,6 +176,20 @@ export function readQuestion(question, store, previous = null) {
   take(/\b(?:(?:would|could|can|will|to) )?(?:(?:make|reach|qualify for|get into|in) )?(?:an? |the |our |conference )*([abc])[- ]finals?\b(?: (?:times?|at|in|our|the|conference|championships?|meet)\b)*/g, (_, x) => { final = x.toUpperCase(); });
   take(/\b(?:(?:would|could|can|will|to) )?(?:scor(?:e|es|ing|ers?)|(?:make|reach) (?:a |the )?finals?)\b(?: (?:points|for us|at|in|our|the|conference|conf|championships?|meet)\b)*/g, () => { final ??= 'C'; });
 
+  // Times that follow "under" and the like come first: in "100 free under 50 or 200 free", 50 is a time.
+  const times = [];
+  const T = '(\\d{1,2}:\\d{2}(?:\\.\\d{1,2})?|\\d{2}(?:\\.\\d{1,2})?)';
+  const addTime = (limits, whole, at) => {
+    if (Object.values(limits).some((v) => v === null)) return false;
+    times.push({ ...limits, at, end: at + whole.length });
+  };
+  take(new RegExp(`\\b(?:between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, a, b, at) => addTime({ atLeast: readClock(a), under: readClock(b) }, whole, at));
+  take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:faster|under|better|quicker|below)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
+  take(new RegExp(`\\b(?:slower than|over|above|at least)\\s+(?:a\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ atLeast: readClock(a) }, whole, at));
+  take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));
+  const anyStroke = STROKE_WORDS.map(([, words]) => words).join('|');
+  take(new RegExp(`(?<=\\b(?:${anyStroke}) )(?:in|at|of)\\s+(\\d{2}(?:\\.\\d{1,2})?)(?=\\s*(?:,|and|or)\\s)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
+
   // Events and times, linked by position in the sentence
   let course = 'Y';
   take(/\blong course(?: met(?:er|re)s?)?\b|\blcm\b/g, () => { course = 'L'; });
@@ -175,7 +201,7 @@ export function readQuestion(question, store, previous = null) {
   take(/\b200 relays?\b|\brelays?\b/g, (whole) => { unread.push(whole); });
   for (const [stroke, words] of STROKE_WORDS) {
     // "100 fly", "100 and 200 fly", "100/200 fly"
-    take(new RegExp(`(?<![:.\\d])((?:\\d{2,4}(?:\\s*(?:,|/|and|or|&|\\+)\\s*)?)+)\\s*(?:yard |meter |m |y )?(?:${words})\\b`, 'g'), (whole, list, at) => {
+    take(new RegExp(`(?<![:.\\d])(\\d{2,4}(?:(?:\\s*(?:,|/|and|or|&|\\+)\\s*|\\s+)\\d{2,4})*)\\s*(?:yard |meter |m |y )?(?:${words})\\b`, 'g'), (whole, list, at) => {
       const wanted = list.match(/\d+/g).filter((d) => !distances[course].includes(d) || !store.events.includes(`${d}-${stroke}-${course}`));
       if (wanted.length) unread.push(whole.trim());
       const known = list.match(/\d+/g).filter((d) => !wanted.includes(d)).map((d) => `${d}-${stroke}`);
@@ -194,22 +220,14 @@ export function readQuestion(question, store, previous = null) {
       addEvent(every.map((e) => e.slice(0, -2)), at, whole.length);
     });
   }
+  take(/\bthe 50\b/g, (whole, at) => addEvent(['50-free'], at, whole.length));
   events.sort((a, b) => a.at - b.at);
 
-  const times = [];
-  const T = '(\\d{1,2}:\\d{2}(?:\\.\\d{1,2})?|\\d{2}(?:\\.\\d{1,2})?)';
-  const addTime = (limits, whole, at) => {
-    if (Object.values(limits).some((v) => v === null)) return false;
-    times.push({ ...limits, at, end: at + whole.length });
-  };
-  take(new RegExp(`\\b(?:between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, a, b, at) => addTime({ atLeast: readClock(a), under: readClock(b) }, whole, at));
-  take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:faster|under|better|quicker|below)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
-  take(new RegExp(`\\b(?:slower than|over|above|at least)\\s+(?:a\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ atLeast: readClock(a) }, whole, at));
-  take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));
   take(new RegExp(`\\b(?:at|of|a|in|around|about)?\\s*(\\d{1,2}:\\d{2}(?:\\.\\d{1,2})?)(?:\\s*(?:or so|ish))?`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   times.sort((a, b) => a.at - b.at);
 
-  const wants = events.map((e) => ({ ...e, under: null, atLeast: null, bound: false }));
+  // from and to cover the event and its time; or holds other ways to meet the same requirement.
+  const wants = events.map((e) => ({ ...e, from: e.at, to: e.end, under: null, atLeast: null, bound: false, or: [] }));
   for (const time of times) {
     const next = wants.find((w) => w.at >= time.end);
     const before = wants.filter((w) => w.end <= time.at + 1).at(-1);
@@ -217,24 +235,34 @@ export function readQuestion(question, store, previous = null) {
     const nextIsClose = next && !next.bound && /^\s*(?:(?:in|for|on) )?(?:the |a |her |his |their )?\s*$/i.test(link);
     const want = nextIsClose ? next : before ?? next;
     if (!want) { unread.push(`${original.slice(time.at, time.end).trim()} (which event?)`); continue; }
-    Object.assign(want, { bound: true, ...(time.under && { under: time.under }), ...(time.atLeast && { atLeast: time.atLeast }) });
+    Object.assign(want, { bound: true, from: Math.min(want.from, time.at), to: Math.max(want.to, time.end), ...(time.under && { under: time.under }), ...(time.atLeast && { atLeast: time.atLeast }) });
   }
-  // "100 or 200 breast" and "breaststrokers or butterflyers" are choices; "and" means both.
+  // "Breaststrokers or butterflyers" and "100 free under 50 or 200 free under 1:50" are choices; "and" means both.
   const joined = [];
+  const distancesOf = (want) => [...new Set(want.events.map((e) => parseEvent(`${e}-Y`).distance))].join();
   for (const want of wants) {
     const last = joined.at(-1);
-    if (last && !last.bound && /^[\s,]*(?:or|\/)\s*(?:the )?$/i.test(original.slice(last.end, want.at))) {
-      Object.assign(last, { events: [...last.events, ...want.events], end: want.end, bound: want.bound, under: want.under, atLeast: want.atLeast });
-    } else joined.push(want);
+    if (!last || !/^[\s,]*(?:or|\/)\s*(?:(?:who|that|can|go(?:es)?|swims?|are|is|the|an?) )*$/i.test(original.slice(last.to, want.from))) {
+      joined.push(want);
+      continue;
+    }
+    const sharesTime = !last.or.length && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
+    if (sharesTime) Object.assign(last, { events: [...last.events, ...want.events], bound: want.bound, under: want.under, atLeast: want.atLeast });
+    else last.or.push(want);
+    last.to = want.to;
   }
   // "Sprinters under 21 in the 50 free": the group word adds nothing once one of its events has a time.
-  const useful = joined.filter((w) => w.bound || !joined.some((o) => o.bound && o.events.every((e) => w.events.includes(e))));
-  f.wants = useful.map((w) => ({ events: [...new Set(w.events)].map((e) => `${e}-${course}`), under: w.under, atLeast: w.atLeast, final: null, drop: null, finish: null }));
+  const useful = joined.filter((w) => w.bound || w.or.length || !joined.some((o) => o.bound && !o.or.length && o.events.every((e) => w.events.includes(e))));
+  const asFilter = (w) => ({
+    events: [...new Set(w.events)].map((e) => `${e}-${course}`), under: w.under, atLeast: w.atLeast,
+    final: null, drop: null, finish: null, or: w.or.map(asFilter),
+  });
+  f.wants = useful.map(asFilter);
   if (drop) drop.since = since ?? 'season';
   else if (since) unread.push('the date range (it only works with time drops)');
   if (drop || finish || final) {
-    if (!f.wants.length) f.wants.push({ events: [], under: null, atLeast: null });
-    for (const want of f.wants) Object.assign(want, { drop, finish, final });
+    if (!f.wants.length) f.wants.push({ events: [], under: null, atLeast: null, or: [] });
+    for (const want of f.wants.flatMap((w) => [w, ...w.or])) Object.assign(want, { drop, finish, final });
   }
 
   take(/\b(?:top|first|best|fastest|give me|show(?: me)?)\s+(\d{1,2})\b/g, (_, n) => { f.limit = +n; });

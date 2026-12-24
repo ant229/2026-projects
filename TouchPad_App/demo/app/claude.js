@@ -1,7 +1,7 @@
 // Asks Claude to turn a question into search filters. Claude never sees or returns swimmer records,
 // and clean() drops anything in its answer that is not a real filter.
 
-import { clean, isEmpty } from './filters.js';
+import { clean, isEmpty, unknownEvents } from './filters.js';
 
 const TIMEOUT = 20000;
 
@@ -12,6 +12,7 @@ Today is ${store.asOf}. High school seniors are the class of ${senior}, juniors 
 
 Reply with one JSON object: {"filters": {...}, "unread": [...]}.
 "unread" lists, in the coach's own words, each request the filters below cannot express. Never drop a request silently and never guess.
+Take care with "not", "except" and "without". No filter excludes anything, so either list what remains (not seniors: the other three grads; not from Texas: the other states in the data, which are ${Object.keys(store.regions).join(', ')}) or put the phrase in "unread". Never use the filter for the opposite. There is also no highest-GPA filter.
 
 Filters, all optional; leave out what the coach did not ask for:
 - gender: "M" or "F"
@@ -32,6 +33,7 @@ Filters, all optional; leave out what the coach did not ask for:
   - under, atLeast: times in HUNDREDTHS of a second. 1:45.00 is 10500. "Under" excludes the time itself; for "1:45 or faster" use 10501
   - final: "A", "B" or "C", for a time that makes that final at the coach's conference meet. C means simply scoring
   - drop: {"since": "season" | "year" | "career", "seconds": number, "percent": number} for improving or dropping time. Leave out seconds and percent when no amount is given
+  - or: other event requirements of this same shape, when meeting any one is enough ("100 free under 50 or 200 free under 1:50")
   - finish: "strong" (closes well, back-halfer, negative splitter) or "fast start"
 ${previous && !isEmpty(previous) ? `
 The current search is ${JSON.stringify(previous)}. If the question narrows or changes it ("only Texas", "what about juniors"), return the complete updated filters. If it is a new question, ignore the current search.` : ''}
@@ -44,6 +46,7 @@ export async function askClaude(sample, question, store, previous) {
   try {
     const answer = await sample.json(`${instructions(store, previous)}\n\nQuestion: ${JSON.stringify(question)}`, { signal: controller.signal });
     const unread = Array.isArray(answer?.unread) ? answer.unread.filter((u) => typeof u === 'string').map((u) => u.slice(0, 120)).slice(0, 5) : [];
+    unread.push(...unknownEvents(answer?.filters, store));
     const filters = clean(answer?.filters, store);
     if (isEmpty(filters) && !unread.length) throw new Error('Claude returned no filters');
     return { filters, unread };

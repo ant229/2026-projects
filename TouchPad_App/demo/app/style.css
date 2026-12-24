@@ -235,3 +235,8 @@ footer p { max-width: 80ch; }
   .bin:nth-child(4n+3) small { font-size: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+@media (max-width: 360px) {
+  table { font-size: 14px; }
+  th, td, th.n:not(:last-child), td.n:not(:last-child) { padding-right: 7px; }
+  .cards .status { grid-column: 2 / 5; }
+}

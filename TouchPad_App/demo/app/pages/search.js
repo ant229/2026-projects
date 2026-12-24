@@ -1,4 +1,4 @@
-import { chips, reason, search, SORT_TEXT } from '../filters.js';
+import { chips, reason, search, singleEvent, SORT_TEXT } from '../filters.js';
 import { scoreOf } from '../data.js';
 import { clock, count, eventName, html } from '../format.js';
 import { race, raceEvent } from '../race.js';
@@ -35,8 +35,7 @@ export function resultsPage(store, state) {
   const { filters: f, unread } = state;
   const { rows, sort, since } = search(store, f);
   const shown = rows.slice(0, state.shown ?? f.limit ?? 10);
-  const single = f.wants.length === 1 && f.wants[0].events.length === 1 ? f.wants[0].events[0] : null;
-  const event = rows.length ? raceEvent(store, rows, single) : null;
+  const event = rows.length ? raceEvent(store, rows, singleEvent(f)) : null;
   const missing = f.states.filter((code) => !store.regions[code]);
   return html`${event && race(store, rows, event)}
     <section class="band results">

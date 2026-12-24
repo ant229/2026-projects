@@ -17,10 +17,10 @@ const list = (value) => (Array.isArray(value) ? value : value === null || value 
 const number = (value, low, high) => (typeof value === 'number' && value >= low && value <= high ? value : null);
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 60) : null);
 
-/** Keep only fields and values we recognise, whoever filled them in. */
-export function clean(raw, store) {
-  const wants = list(raw?.wants).slice(0, 6).map((want) => ({
-    events: [...new Set(list(want?.events))].filter((e) => store.events.includes(e)),
+function cleanWant(want, store, nested = false) {
+  const events = [...new Set(list(want?.events))].filter((e) => store.events.includes(e));
+  const out = {
+    events,
     under: number(want?.under, 1000, 200000), atLeast: number(want?.atLeast, 1000, 200000),
     final: oneOf(want?.final, ['A', 'B', 'C']),
     drop: want?.drop ? {
@@ -28,7 +28,20 @@ export function clean(raw, store) {
       seconds: number(want.drop.seconds, 0.01, 200), percent: number(want.drop.percent, 0.1, 50),
     } : null,
     finish: oneOf(want?.finish, ['strong', 'fast start']),
-  })).filter((w) => w.events.length || w.final || w.drop || w.finish);
+    or: nested ? [] : list(want?.or).slice(0, 5).map((w) => cleanWant(w, store, true)).filter(Boolean),
+  };
+  // An event we don't have must not turn into "any event".
+  const unknown = list(want?.events).length > 0 && !events.length;
+  if (unknown) return out.or.length ? { ...out.or[0], or: out.or.slice(1) } : null;
+  return events.length || out.final || out.drop || out.finish ? out : null;
+}
+/** Events a reader asked for that are not in the data, so the page can say so. */
+export const unknownEvents = (raw, store) => list(raw?.wants).flatMap((w) => [w, ...list(w?.or)])
+  .flatMap((w) => list(w?.events)).filter((e) => !store.events.includes(e)).map((e) => String(e).slice(0, 40));
+
+/** Keep only fields and values we recognise, whoever filled them in. */
+export function clean(raw, store) {
+  const wants = list(raw?.wants).slice(0, 6).map((want) => cleanWant(want, store)).filter(Boolean);
   return {
     gender: oneOf(raw?.gender, ['M', 'F']),
     grads: [...new Set(list(raw?.grads))].filter((y) => Number.isInteger(y) && y > 2020 && y < 2040).sort(),
@@ -50,12 +63,12 @@ export function findTeams(store, name) {
   return exact.length ? exact : store.teams.filter((t) => matchesWords(t.name, name));
 }
 
-/** The line that best satisfies a want, or null when none does. */
-function satisfy(store, swimmer, want, byDrop) {
+/** Every line that satisfies one want, leaving its alternatives aside. */
+function matching(store, swimmer, want) {
   const lines = want.events.length
     ? want.events.map((e) => lineOf(store, swimmer, e)).filter(Boolean)
     : linesOf(store, swimmer);
-  const matching = lines.filter((line) => {
+  return lines.filter((line) => {
     const { best } = line;
     if (want.under && best.time >= want.under) return false;
     if (want.atLeast && best.time < want.atLeast) return false;
@@ -75,8 +88,12 @@ function satisfy(store, swimmer, want, byDrop) {
     }
     return true;
   });
+}
+/** The line that best satisfies a want or one of its alternatives, or null when none does. */
+function satisfy(store, swimmer, want, byDrop) {
+  const lines = [want, ...(want.or ?? [])].flatMap((w) => matching(store, swimmer, w));
   const value = byDrop ? (l) => dropPercent(l, want.drop?.since ?? 'season') : (l) => l.points;
-  return matching.sort((a, b) => value(b) - value(a))[0] ?? null;
+  return lines.sort((a, b) => value(b) - value(a))[0] ?? null;
 }
 export const dropPercent = (line, since) => (100 * line.drop[since]) / (line.best.time + line.drop[since]);
 
@@ -136,10 +153,14 @@ export function search(store, f) {
   return { rows, sort, since };
 }
 
+/** The one event the whole search is about, if there is one. */
+export const singleEvent = (f) =>
+  (!f.needs && f.wants.length === 1 && f.wants[0].events.length === 1 && !f.wants[0].or.length ? f.wants[0].events[0] : null);
+
 function defaultSort(f) {
   if (f.similarTo) return 'similar';
   if (f.needs || (f.wants.length && !f.wants.some((w) => w.drop))) {
-    return !f.needs && f.wants.length === 1 && f.wants[0].events.length === 1 ? 'time' : 'points';
+    return singleEvent(f) ? 'time' : 'points';
   }
   return f.wants.some((w) => w.drop) ? 'drop' : 'score';
 }
@@ -166,7 +187,7 @@ export function describeWant(want) {
     pieces.push(`dropped${size} ${SINCE_TEXT[want.drop.since]}`);
   }
   if (want.finish) pieces.push(want.finish === 'strong' ? 'finishes strong (top quarter)' : 'starts fast and fades (top quarter)');
-  return pieces.join(', ');
+  return [pieces.join(', '), ...want.or.map(describeWant)].join('; or ');
 }
 
 /** One removable chip per filter: its words, and the filters without it. */

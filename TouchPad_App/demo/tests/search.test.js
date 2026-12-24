@@ -44,6 +44,49 @@ test('says which words it could not use', () => {
   assert.deepEqual(words('best 75 free').unread, ['75 free']);
 });
 
+test('never reads a "not" as its opposite', () => {
+  for (const [question, chipsLeft, phrase] of [
+    ['swimmers not from Texas', [], 'not from texas'], ['swimmers not from Texas or Florida', [], 'not from texas or florida'],
+    ['not seniors', [], 'not seniors'], ['women who have not dropped time', ['Women'], 'not dropped time'],
+    ['least improved women', [], 'least improved women'], ["men who don't swim the 100 fly, class of 2028", ['Men', 'Class of 2028'], "don't swim the 100 fly"],
+    ['everyone except juniors', [], 'except juniors'], ['never committed to anything but from Ohio', ['OH', 'Uncommitted'], null],
+    ['women under 3.0 GPA', ['Women'], 'under 3.0 gpa'], ['men with a GPA below 3', ['Men'], 'gpa below 3'], ['girls, 3.2 GPA or lower', ['Women'], '3.2 gpa or lower'],
+  ]) {
+    const read = words(question);
+    assert.deepEqual(read.chips, chipsLeft, question);
+    if (phrase) assert.deepEqual(read.unread, [phrase], question);
+  }
+  for (const question of ["women who hasn't committed", "haven't committed yet women", 'women, not yet committed']) {
+    assert.deepEqual(words(question).chips, ['Women', 'Uncommitted'], question);
+  }
+  assert.deepEqual(words('men with at least a 3.5 GPA').chips, ['Men', 'GPA 3.5 or higher']);
+});
+
+test('a time before "and" or "or" is not a distance', () => {
+  const read = (question, expected) => {
+    const got = words(question);
+    assert.deepEqual(got.chips, expected, question);
+    assert.deepEqual(got.unread, [], question);
+    return got.filters;
+  };
+  const either = read('100 free under 50 or 200 free under 1:50', ['100 free, under 50.00; or 200 free, under 1:50.00']);
+  read('under 50 in the 100 free or 1:50 in the 200 free', ['100 free, under 50.00; or 200 free, under 1:50.01']);
+  read('100 free under 48 and 200 free under 1:45 men', ['Men', '100 free, under 48.00', '200 free, under 1:45.00']);
+  read('100 free in 50 or 200 free in 1:50', ['100 free, under 50.01; or 200 free, under 1:50.01']);
+  read('100 fly or 100 back under 55', ['100 fly or 100 back, under 55.00']);
+  read('men sub 21 in the 50', ['Men', '50 free, under 21.00']);
+  const fast = (s, event, limit) => lineOf(store, s, event)?.best.time < limit;
+  const expected = store.swimmers.filter((s) => fast(s, '100-free-Y', 5000) || fast(s, '200-free-Y', 11000)).map((s) => s.id);
+  assert.deepEqual(search(store, either).rows.map((r) => r.swimmer.id).sort(), expected);
+});
+
+test('a long run of digits is read quickly', () => {
+  const started = performance.now();
+  readQuestion('1'.repeat(300), store);
+  readQuestion('100 '.repeat(75), store);
+  assert.ok(performance.now() - started < 500);
+});
+
 test('a follow-up narrows the last search', () => {
   const first = words('women under 1:55 in the 200 free').filters;
   assert.deepEqual(words('only uncommitted ones from Ohio', first).chips, ['Women', 'OH', '200 free, under 1:55.00', 'Uncommitted']);
@@ -91,7 +134,9 @@ test("Claude's answer is checked before it is used", async () => {
   assert.deepEqual(good.filters.grads, [2028]);
   assert.deepEqual(good.filters.wants[0].events, ['200-free-Y']);
   assert.equal('hack' in good.filters, false);
-  assert.deepEqual(good.unread, ['nice kids']);
+  const unknown = await askClaude(sample({ filters: { gender: 'F', wants: [{ events: ['75-free-Y'], under: 4000, final: 'C' }] } }), 'q', store, null);
+  assert.deepEqual([unknown.filters.wants, unknown.unread], [[], ['75-free-Y']]);
+  assert.deepEqual(good.unread, ['nice kids', 'nope']);
   await assert.rejects(askClaude(sample('sorry'), 'q', store, null));
 });
 

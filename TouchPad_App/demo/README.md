@@ -20,6 +20,7 @@ Tests need Node 22 or newer, and the data: `npm test`.
 ## How a question is answered
 
 1. `app/reader.js` reads the question with fixed rules. It also lists any words it did not understand.
+   Nothing can be excluded yet, so a phrase with "not", "except" or a highest GPA is listed, never guessed at.
 2. If words were left over, and the page is open as a Claude artifact, `app/claude.js` asks Claude to
    fill in the same filters. Claude gets the question and the filter list, never any swimmer records.
    When run from this folder there is no Claude, so the rules' answer is used.
