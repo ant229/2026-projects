@@ -1,0 +1,19 @@
+[project]
+name = "touchpad-qa"
+version = "0.1.0"
+description = "Tests that use Touchpad the way a visitor would"
+requires-python = ">=3.11"
+dependencies = [
+    "axe-playwright-python>=0.1.10",
+    "httpx>=0.29",
+    "jsonschema>=4.23",
+    "playwright>=1.66",
+    "psycopg[binary]>=3.3",
+    "pytest>=9.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
