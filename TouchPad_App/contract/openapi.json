@@ -1,0 +1,653 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Touchpad",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/search": {
+      "post": {
+        "summary": "Search",
+        "operationId": "search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AnsweredResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnsupportedResponse"
+                    }
+                  ],
+                  "title": "Response Search",
+                  "discriminator": {
+                    "propertyName": "status",
+                    "mapping": {
+                      "answered": "#/components/schemas/AnsweredResponse",
+                      "unsupported": "#/components/schemas/UnsupportedResponse"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/info": {
+      "get": {
+        "summary": "Info",
+        "operationId": "info",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnsweredResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "answered",
+            "title": "Status",
+            "default": "answered"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "interpretation": {
+            "type": "string",
+            "title": "Interpretation",
+            "description": "Plain words for how the question was understood"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilters"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Swimmers who match, before the limit is applied"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SwimResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "data_source": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "swimcloud_web",
+              "swimcloud_api"
+            ],
+            "title": "Data Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "interpretation",
+          "filters",
+          "total",
+          "results",
+          "data_source"
+        ],
+        "title": "AnsweredResponse"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_question",
+              "rate_limited",
+              "internal_error",
+              "database_unavailable"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Ready to show to the person"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "InfoResponse": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "data_source": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "swimcloud_web",
+              "swimcloud_api"
+            ],
+            "title": "Data Source"
+          },
+          "swimmer_count": {
+            "type": "integer",
+            "title": "Swimmer Count"
+          },
+          "first_swim_date": {
+            "type": "string",
+            "format": "date",
+            "title": "First Swim Date"
+          },
+          "last_swim_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Swim Date"
+          },
+          "loaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Loaded At"
+          },
+          "example_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Example Questions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "data_source",
+          "swimmer_count",
+          "first_swim_date",
+          "last_swim_date",
+          "loaded_at",
+          "example_questions"
+        ],
+        "title": "InfoResponse",
+        "description": "What the page needs before anyone types."
+      },
+      "Meet": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "SwimCloud meet page; null for sample data"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url"
+        ],
+        "title": "Meet"
+      },
+      "SearchFilters": {
+        "properties": {
+          "swimmer_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swimmer Name"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team"
+          },
+          "grad_year_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1950.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grad Year Min"
+          },
+          "grad_year_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1950.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grad Year Max"
+          },
+          "time_under": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Under",
+            "description": "Strictly faster than this, in seconds"
+          },
+          "time_at_least": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time At Least",
+            "description": "This time or slower, in seconds"
+          },
+          "date_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date From",
+            "description": "First day included"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date To",
+            "description": "Last day included"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "fastest",
+              "most_recent",
+              "biggest_drop"
+            ],
+            "title": "Sort",
+            "default": "fastest"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 10
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SearchFilters",
+        "description": "Everything a question can turn into. All filters that are set must match."
+      },
+      "SearchRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "SearchRequest"
+      },
+      "SwimResult": {
+        "properties": {
+          "result_id": {
+            "type": "integer",
+            "title": "Result Id"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "description": "Tied swims share a rank: 1, 2, 2, 4"
+          },
+          "swimmer": {
+            "$ref": "#/components/schemas/Swimmer"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Team"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meet": {
+            "$ref": "#/components/schemas/Meet"
+          },
+          "swim_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Swim Date"
+          },
+          "time_seconds": {
+            "type": "number",
+            "title": "Time Seconds"
+          },
+          "time_display": {
+            "type": "string",
+            "title": "Time Display",
+            "description": "1:59.99 style, or 59.99 when under a minute"
+          },
+          "drop_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Seconds",
+            "description": "Seed time minus swim time. Negative means slower than seed. Null when there is no seed time in the same course."
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "result_id",
+          "rank",
+          "swimmer",
+          "team",
+          "meet",
+          "swim_date",
+          "time_seconds",
+          "time_display",
+          "drop_seconds",
+          "points"
+        ],
+        "title": "SwimResult"
+      },
+      "Swimmer": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "grad_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grad Year"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "SwimCloud profile; null for sample data"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "grad_year",
+          "url"
+        ],
+        "title": "Swimmer"
+      },
+      "Team": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Team"
+      },
+      "UnsupportedResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unsupported",
+            "title": "Status",
+            "default": "unsupported"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "other_event",
+              "other_gender",
+              "other_region",
+              "not_in_data",
+              "not_understood"
+            ],
+            "title": "Reason"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Ready to show to the person"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "description": "Questions that do work, one to three"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "reason",
+          "message",
+          "suggestions"
+        ],
+        "title": "UnsupportedResponse"
+      }
+    }
+  }
+}

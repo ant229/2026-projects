@@ -1,0 +1,261 @@
+{
+  "status": "answered",
+  "question": "Fastest 200 breaststrokers in Virginia graduating in 2027",
+  "interpretation": "Class of 2027, fastest first",
+  "filters": {
+    "swimmer_name": null,
+    "team": null,
+    "grad_year_min": 2027,
+    "grad_year_max": 2027,
+    "time_under": null,
+    "time_at_least": null,
+    "date_from": null,
+    "date_to": null,
+    "sort": "fastest",
+    "limit": 10
+  },
+  "total": 12,
+  "results": [
+    {
+      "result_id": 600053,
+      "rank": 1,
+      "swimmer": {
+        "id": 700053,
+        "name": "Seán O'Dunleavy",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900001,
+        "name": "Shenandoah Stingrays"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 117.42,
+      "time_display": "1:57.42",
+      "drop_seconds": 1.63,
+      "points": 845.0
+    },
+    {
+      "result_id": 600054,
+      "rank": 2,
+      "swimmer": {
+        "id": 700054,
+        "name": "Marcus Ellery-Voss",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900002,
+        "name": "Tidewater Tarpons"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-20",
+      "time_seconds": 119.99,
+      "time_display": "1:59.99",
+      "drop_seconds": 1.31,
+      "points": 792.0
+    },
+    {
+      "result_id": 600055,
+      "rank": 3,
+      "swimmer": {
+        "id": 700055,
+        "name": "Bram Ostrander",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900003,
+        "name": "Piedmont Pikes"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-20",
+      "time_seconds": 120.0,
+      "time_display": "2:00.00",
+      "drop_seconds": 0.5,
+      "points": 791.0
+    },
+    {
+      "result_id": 600065,
+      "rank": 4,
+      "swimmer": {
+        "id": 700064,
+        "name": "Leif Sandoval-Reyes",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900001,
+        "name": "Shenandoah Stingrays"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 120.64,
+      "time_display": "2:00.64",
+      "drop_seconds": 2.26,
+      "points": 779.0
+    },
+    {
+      "result_id": 600003,
+      "rank": 5,
+      "swimmer": {
+        "id": 700003,
+        "name": "Caleb Fennimore",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900003,
+        "name": "Piedmont Pikes"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-22",
+      "time_seconds": 123.64,
+      "time_display": "2:03.64",
+      "drop_seconds": -0.7,
+      "points": 724.0
+    },
+    {
+      "result_id": 600061,
+      "rank": 6,
+      "swimmer": {
+        "id": 700061,
+        "name": "Ansel Brightwater",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900006,
+        "name": "Blue Ridge Bluefins"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 124.02,
+      "time_display": "2:04.02",
+      "drop_seconds": null,
+      "points": 717.0
+    },
+    {
+      "result_id": 600063,
+      "rank": 7,
+      "swimmer": {
+        "id": 700063,
+        "name": "Tavish Underhill",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900003,
+        "name": "Piedmont Pikes"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 126.71,
+      "time_display": "2:06.71",
+      "drop_seconds": 1.33,
+      "points": 672.0
+    },
+    {
+      "result_id": 600025,
+      "rank": 8,
+      "swimmer": {
+        "id": 700025,
+        "name": "Emmett Nakamori",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900006,
+        "name": "Blue Ridge Bluefins"
+      },
+      "meet": {
+        "id": 800015,
+        "name": "2024 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2024-02-21",
+      "time_seconds": 128.32,
+      "time_display": "2:08.32",
+      "drop_seconds": 1.53,
+      "points": 647.0
+    },
+    {
+      "result_id": 600027,
+      "rank": 9,
+      "swimmer": {
+        "id": 700027,
+        "name": "Cyrus Marlowe",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900006,
+        "name": "Blue Ridge Bluefins"
+      },
+      "meet": {
+        "id": 800019,
+        "name": "2025 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2025-02-21",
+      "time_seconds": 131.78,
+      "time_display": "2:11.78",
+      "drop_seconds": 3.63,
+      "points": 598.0
+    },
+    {
+      "result_id": 600009,
+      "rank": 10,
+      "swimmer": {
+        "id": 700009,
+        "name": "Felix Ravenel",
+        "grad_year": 2027,
+        "url": null
+      },
+      "team": {
+        "id": 900001,
+        "name": "Shenandoah Stingrays"
+      },
+      "meet": {
+        "id": 800017,
+        "name": "2025 Sample Fall Classic",
+        "url": null
+      },
+      "swim_date": "2025-10-20",
+      "time_seconds": 133.33,
+      "time_display": "2:13.33",
+      "drop_seconds": 4.39,
+      "points": 577.0
+    }
+  ],
+  "data_source": "sample"
+}

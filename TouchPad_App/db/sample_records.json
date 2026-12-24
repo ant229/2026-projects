@@ -1,0 +1,3394 @@
+[
+  {
+    "id": 600001,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "129.02",
+    "seedtime": "130.49",
+    "seedcourse": "Y",
+    "dateofswim": "2024-03-15",
+    "place": "7",
+    "fina_points": "637.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700001,
+      "display_name": "Amari Fennimore",
+      "first_name": "Amari",
+      "last_name": "Fennimore",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800016,
+      "name": "2024 Sample Spring Senior Meet",
+      "startdate": "2024-03-14",
+      "enddate": "2024-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.16,62.19,95.60,129.02"
+    }
+  },
+  {
+    "id": 600002,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "124.51",
+    "seedtime": "124.31",
+    "seedcourse": "Y",
+    "dateofswim": "2023-02-20",
+    "place": "29",
+    "fina_points": "709.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700002,
+      "display_name": "Silas Lindqvist",
+      "first_name": "Silas",
+      "last_name": "Lindqvist",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800011,
+      "name": "2023 Sample Winter Championships",
+      "startdate": "2023-02-20",
+      "enddate": "2023-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.14,60.01,92.26,124.51"
+    }
+  },
+  {
+    "id": 600003,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "123.64",
+    "seedtime": "122.94",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-22",
+    "place": "5",
+    "fina_points": "724.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700003,
+      "display_name": "Caleb Fennimore",
+      "first_name": "Caleb",
+      "last_name": "Fennimore",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.94,59.59,91.62,123.64"
+    }
+  },
+  {
+    "id": 600004,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "131.90",
+    "seedtime": "131.71",
+    "seedcourse": "Y",
+    "dateofswim": "2025-12-12",
+    "place": "14",
+    "fina_points": "596.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700004,
+      "display_name": "Rowan Nakamori",
+      "first_name": "Rowan",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800018,
+      "name": "2025 Sample Holiday Invitational",
+      "startdate": "2025-12-12",
+      "enddate": "2025-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.81,63.58,97.74,131.90"
+    }
+  },
+  {
+    "id": 600005,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "133.19",
+    "seedtime": "134.87",
+    "seedcourse": "Y",
+    "dateofswim": "2025-03-16",
+    "place": "14",
+    "fina_points": "579.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700005,
+      "display_name": "Hugo Nakamori",
+      "first_name": "Hugo",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800020,
+      "name": "2025 Sample Spring Senior Meet",
+      "startdate": "2025-03-14",
+      "enddate": "2025-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.10,64.20,98.69,133.19"
+    }
+  },
+  {
+    "id": 600006,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "132.04",
+    "seedtime": "134.34",
+    "seedcourse": "Y",
+    "dateofswim": "2021-10-19",
+    "place": "2",
+    "fina_points": "594.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700006,
+      "display_name": "Idris Nakamori",
+      "first_name": "Idris",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800001,
+      "name": "2021 Sample Fall Classic",
+      "startdate": "2021-10-18",
+      "enddate": "2021-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.84,63.64,97.84,132.04"
+    }
+  },
+  {
+    "id": 600007,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "125.93",
+    "seedtime": "124.95",
+    "seedcourse": "Y",
+    "dateofswim": "2025-03-16",
+    "place": "2",
+    "fina_points": "685.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700007,
+      "display_name": "Desmond Birchall",
+      "first_name": "Desmond",
+      "last_name": "Birchall",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800020,
+      "name": "2025 Sample Spring Senior Meet",
+      "startdate": "2025-03-14",
+      "enddate": "2025-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.46,60.70,93.31,125.93"
+    }
+  },
+  {
+    "id": 600008,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "127.31",
+    "seedtime": "127.30",
+    "seedcourse": "Y",
+    "dateofswim": "2022-03-14",
+    "place": "29",
+    "fina_points": "663.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700008,
+      "display_name": "Caleb Lindqvist",
+      "first_name": "Caleb",
+      "last_name": "Lindqvist",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800008,
+      "name": "2022 Sample Spring Senior Meet",
+      "startdate": "2022-03-14",
+      "enddate": "2022-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.77,61.36,94.34,127.31"
+    }
+  },
+  {
+    "id": 600009,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "133.33",
+    "seedtime": "137.72",
+    "seedcourse": "Y",
+    "dateofswim": "2025-10-20",
+    "place": "16",
+    "fina_points": "577.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700009,
+      "display_name": "Felix Ravenel",
+      "first_name": "Felix",
+      "last_name": "Ravenel",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800017,
+      "name": "2025 Sample Fall Classic",
+      "startdate": "2025-10-18",
+      "enddate": "2025-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.13,64.27,98.80,133.33"
+    }
+  },
+  {
+    "id": 600010,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "132.45",
+    "seedtime": "136.60",
+    "seedcourse": "Y",
+    "dateofswim": "2022-10-19",
+    "place": "34",
+    "fina_points": "589.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700010,
+      "display_name": "Silas Vasquero",
+      "first_name": "Silas",
+      "last_name": "Vasquero",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800005,
+      "name": "2022 Sample Fall Classic",
+      "startdate": "2022-10-18",
+      "enddate": "2022-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.93,63.84,98.15,132.45"
+    }
+  },
+  {
+    "id": 600011,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "135.81",
+    "seedtime": "136.16",
+    "seedcourse": "Y",
+    "dateofswim": "2024-02-21",
+    "place": "4",
+    "fina_points": "546.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700011,
+      "display_name": "Lachlan Tanakawa",
+      "first_name": "Lachlan",
+      "last_name": "Tanakawa",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800015,
+      "name": "2024 Sample Winter Championships",
+      "startdate": "2024-02-20",
+      "enddate": "2024-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.69,65.46,100.64,135.81"
+    }
+  },
+  {
+    "id": 600012,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "135.66",
+    "seedtime": "136.83",
+    "seedcourse": "Y",
+    "dateofswim": "2024-02-20",
+    "place": "23",
+    "fina_points": "548.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700012,
+      "display_name": "Mateo Fennimore",
+      "first_name": "Mateo",
+      "last_name": "Fennimore",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800015,
+      "name": "2024 Sample Winter Championships",
+      "startdate": "2024-02-20",
+      "enddate": "2024-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.66,65.39,100.52,135.66"
+    }
+  },
+  {
+    "id": 600013,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "133.83",
+    "seedtime": "133.95",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-22",
+    "place": "40",
+    "fina_points": "571.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700013,
+      "display_name": "Kenji Pemberwick",
+      "first_name": "Kenji",
+      "last_name": "Pemberwick",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.25,64.51,99.17,133.83"
+    }
+  },
+  {
+    "id": 600014,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "124.37",
+    "seedtime": "126.18",
+    "seedcourse": "Y",
+    "dateofswim": "2026-03-14",
+    "place": "31",
+    "fina_points": "711.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700014,
+      "display_name": "Kenji Fennimore",
+      "first_name": "Kenji",
+      "last_name": "Fennimore",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800024,
+      "name": "2026 Sample Spring Senior Meet",
+      "startdate": "2026-03-14",
+      "enddate": "2026-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.11,59.95,92.16,124.37"
+    }
+  },
+  {
+    "id": 600015,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "128.45",
+    "seedtime": "130.27",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "26",
+    "fina_points": "645.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700015,
+      "display_name": "Owen Birchall",
+      "first_name": "Owen",
+      "last_name": "Birchall",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.03,61.91,95.18,128.45"
+    }
+  },
+  {
+    "id": 600016,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "122.29",
+    "seedtime": "121.43",
+    "seedcourse": "Y",
+    "dateofswim": "2022-10-20",
+    "place": "27",
+    "fina_points": "748.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700016,
+      "display_name": "Declan Marlowe",
+      "first_name": "Declan",
+      "last_name": "Marlowe",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800005,
+      "name": "2022 Sample Fall Classic",
+      "startdate": "2022-10-18",
+      "enddate": "2022-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.64,58.94,90.62,122.29"
+    }
+  },
+  {
+    "id": 600017,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "130.87",
+    "seedtime": "129.85",
+    "seedcourse": "Y",
+    "dateofswim": "2022-02-22",
+    "place": "33",
+    "fina_points": "610.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700017,
+      "display_name": "Theo Marlowe",
+      "first_name": "Theo",
+      "last_name": "Marlowe",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800007,
+      "name": "2022 Sample Winter Championships",
+      "startdate": "2022-02-20",
+      "enddate": "2022-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.58,63.08,96.97,130.87"
+    }
+  },
+  {
+    "id": 600018,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "122.52",
+    "seedtime": "123.21",
+    "seedcourse": "Y",
+    "dateofswim": "2021-12-12",
+    "place": "9",
+    "fina_points": "744.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700018,
+      "display_name": "Cyrus Ravenel",
+      "first_name": "Cyrus",
+      "last_name": "Ravenel",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800002,
+      "name": "2021 Sample Holiday Invitational",
+      "startdate": "2021-12-12",
+      "enddate": "2021-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.69,59.05,90.79,122.52"
+    }
+  },
+  {
+    "id": 600019,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "127.36",
+    "seedtime": "129.50",
+    "seedcourse": "Y",
+    "dateofswim": "2025-03-15",
+    "place": "21",
+    "fina_points": "662.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700019,
+      "display_name": "Desmond Lindqvist",
+      "first_name": "Desmond",
+      "last_name": "Lindqvist",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800020,
+      "name": "2025 Sample Spring Senior Meet",
+      "startdate": "2025-03-14",
+      "enddate": "2025-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.78,61.39,94.37,127.36"
+    }
+  },
+  {
+    "id": 600020,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "132.26",
+    "seedtime": "136.24",
+    "seedcourse": "Y",
+    "dateofswim": "2022-12-12",
+    "place": "13",
+    "fina_points": "591.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700020,
+      "display_name": "Kenji Thistlewood",
+      "first_name": "Kenji",
+      "last_name": "Thistlewood",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800006,
+      "name": "2022 Sample Holiday Invitational",
+      "startdate": "2022-12-12",
+      "enddate": "2022-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.89,63.75,98.00,132.26"
+    }
+  },
+  {
+    "id": 600021,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "127.55",
+    "seedtime": "128.13",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-13",
+    "place": "18",
+    "fina_points": "659.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700021,
+      "display_name": "Idris Thistlewood",
+      "first_name": "Idris",
+      "last_name": "Thistlewood",
+      "gender": "M",
+      "gradhs": 2029,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.83,61.48,94.51,127.55"
+    }
+  },
+  {
+    "id": 600022,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "134.62",
+    "seedtime": "137.65",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "8",
+    "fina_points": "561.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700022,
+      "display_name": "Jonah Nakamori",
+      "first_name": "Jonah",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.42,64.89,99.75,134.62"
+    }
+  },
+  {
+    "id": 600023,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "123.13",
+    "seedtime": "122.20",
+    "seedcourse": "Y",
+    "dateofswim": "2024-02-21",
+    "place": "23",
+    "fina_points": "733.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700023,
+      "display_name": "Declan Lindqvist",
+      "first_name": "Declan",
+      "last_name": "Lindqvist",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800015,
+      "name": "2024 Sample Winter Championships",
+      "startdate": "2024-02-20",
+      "enddate": "2024-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.83,59.35,91.24,123.13"
+    }
+  },
+  {
+    "id": 600024,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "125.99",
+    "seedtime": "126.92",
+    "seedcourse": "Y",
+    "dateofswim": "2021-02-20",
+    "place": "27",
+    "fina_points": "684.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700024,
+      "display_name": "Felix Vasquero",
+      "first_name": "Felix",
+      "last_name": "Vasquero",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800003,
+      "name": "2021 Sample Winter Championships",
+      "startdate": "2021-02-20",
+      "enddate": "2021-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.47,60.73,93.36,125.99"
+    }
+  },
+  {
+    "id": 600025,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "128.32",
+    "seedtime": "129.85",
+    "seedcourse": "Y",
+    "dateofswim": "2024-02-21",
+    "place": "28",
+    "fina_points": "647.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700025,
+      "display_name": "Emmett Nakamori",
+      "first_name": "Emmett",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800015,
+      "name": "2024 Sample Winter Championships",
+      "startdate": "2024-02-20",
+      "enddate": "2024-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.00,61.85,95.09,128.32"
+    }
+  },
+  {
+    "id": 600026,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "125.60",
+    "seedtime": "125.74",
+    "seedcourse": "Y",
+    "dateofswim": "2021-10-20",
+    "place": "2",
+    "fina_points": "690.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700026,
+      "display_name": "Caleb Kowalczuk",
+      "first_name": "Caleb",
+      "last_name": "Kowalczuk",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800001,
+      "name": "2021 Sample Fall Classic",
+      "startdate": "2021-10-18",
+      "enddate": "2021-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.39,60.54,93.07,125.60"
+    }
+  },
+  {
+    "id": 600027,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "131.78",
+    "seedtime": "135.41",
+    "seedcourse": "Y",
+    "dateofswim": "2025-02-21",
+    "place": "36",
+    "fina_points": "598.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700027,
+      "display_name": "Cyrus Marlowe",
+      "first_name": "Cyrus",
+      "last_name": "Marlowe",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800019,
+      "name": "2025 Sample Winter Championships",
+      "startdate": "2025-02-20",
+      "enddate": "2025-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.78,63.52,97.65,131.78"
+    }
+  },
+  {
+    "id": 600028,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "133.19",
+    "seedtime": "133.42",
+    "seedcourse": "Y",
+    "dateofswim": "2025-12-12",
+    "place": "39",
+    "fina_points": "579.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700028,
+      "display_name": "Tobias Ravenel",
+      "first_name": "Tobias",
+      "last_name": "Ravenel",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800018,
+      "name": "2025 Sample Holiday Invitational",
+      "startdate": "2025-12-12",
+      "enddate": "2025-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.10,64.20,98.69,133.19"
+    }
+  },
+  {
+    "id": 600029,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "125.37",
+    "seedtime": "125.84",
+    "seedcourse": "Y",
+    "dateofswim": "2022-03-14",
+    "place": "7",
+    "fina_points": "694.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700029,
+      "display_name": "Owen Okonjo",
+      "first_name": "Owen",
+      "last_name": "Okonjo",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800008,
+      "name": "2022 Sample Spring Senior Meet",
+      "startdate": "2022-03-14",
+      "enddate": "2022-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.33,60.43,92.90,125.37"
+    }
+  },
+  {
+    "id": 600030,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "131.74",
+    "seedtime": "130.29",
+    "seedcourse": "Y",
+    "dateofswim": "2024-03-15",
+    "place": "32",
+    "fina_points": "598.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700030,
+      "display_name": "Desmond Ravenel",
+      "first_name": "Desmond",
+      "last_name": "Ravenel",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800016,
+      "name": "2024 Sample Spring Senior Meet",
+      "startdate": "2024-03-14",
+      "enddate": "2024-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.77,63.50,97.62,131.74"
+    }
+  },
+  {
+    "id": 600031,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "124.61",
+    "seedtime": "124.61",
+    "seedcourse": "Y",
+    "dateofswim": "2026-03-16",
+    "place": "12",
+    "fina_points": "707.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700031,
+      "display_name": "Rowan Kowalczuk",
+      "first_name": "Rowan",
+      "last_name": "Kowalczuk",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800024,
+      "name": "2026 Sample Spring Senior Meet",
+      "startdate": "2026-03-14",
+      "enddate": "2026-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.16,60.06,92.34,124.61"
+    }
+  },
+  {
+    "id": 600032,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "133.11",
+    "seedtime": "137.82",
+    "seedcourse": "Y",
+    "dateofswim": "2022-12-12",
+    "place": "15",
+    "fina_points": "580.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700032,
+      "display_name": "Ravi Quillfeather",
+      "first_name": "Ravi",
+      "last_name": "Quillfeather",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800006,
+      "name": "2022 Sample Holiday Invitational",
+      "startdate": "2022-12-12",
+      "enddate": "2022-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.08,64.16,98.63,133.11"
+    }
+  },
+  {
+    "id": 600033,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "128.82",
+    "seedtime": "127.90",
+    "seedcourse": "Y",
+    "dateofswim": "2022-03-15",
+    "place": "8",
+    "fina_points": "640.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700033,
+      "display_name": "Declan Ashgrove",
+      "first_name": "Declan",
+      "last_name": "Ashgrove",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800008,
+      "name": "2022 Sample Spring Senior Meet",
+      "startdate": "2022-03-14",
+      "enddate": "2022-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.11,62.09,95.46,128.82"
+    }
+  },
+  {
+    "id": 600034,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "127.17",
+    "seedtime": "128.60",
+    "seedcourse": "Y",
+    "dateofswim": "2022-03-16",
+    "place": "29",
+    "fina_points": "665.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700034,
+      "display_name": "Cyrus Tanakawa",
+      "first_name": "Cyrus",
+      "last_name": "Tanakawa",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800008,
+      "name": "2022 Sample Spring Senior Meet",
+      "startdate": "2022-03-14",
+      "enddate": "2022-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.74,61.30,94.23,127.17"
+    }
+  },
+  {
+    "id": 600035,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "122.50",
+    "seedtime": "121.85",
+    "seedcourse": "Y",
+    "dateofswim": "2024-02-20",
+    "place": "31",
+    "fina_points": "744.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700035,
+      "display_name": "Anton Thistlewood",
+      "first_name": "Anton",
+      "last_name": "Thistlewood",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800015,
+      "name": "2024 Sample Winter Championships",
+      "startdate": "2024-02-20",
+      "enddate": "2024-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.69,59.04,90.77,122.50"
+    }
+  },
+  {
+    "id": 600036,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "133.86",
+    "seedtime": "135.72",
+    "seedcourse": "Y",
+    "dateofswim": "2022-02-21",
+    "place": "24",
+    "fina_points": "570.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700036,
+      "display_name": "Silas Tanakawa",
+      "first_name": "Silas",
+      "last_name": "Tanakawa",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800007,
+      "name": "2022 Sample Winter Championships",
+      "startdate": "2022-02-20",
+      "enddate": "2022-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.25,64.52,99.19,133.86"
+    }
+  },
+  {
+    "id": 600037,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "127.51",
+    "seedtime": "127.01",
+    "seedcourse": "Y",
+    "dateofswim": "2023-03-15",
+    "place": "25",
+    "fina_points": "660.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700037,
+      "display_name": "Tobias Vasquero",
+      "first_name": "Tobias",
+      "last_name": "Vasquero",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800012,
+      "name": "2023 Sample Spring Senior Meet",
+      "startdate": "2023-03-14",
+      "enddate": "2023-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.82,61.46,94.48,127.51"
+    }
+  },
+  {
+    "id": 600038,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "136.04",
+    "seedtime": "136.95",
+    "seedcourse": "Y",
+    "dateofswim": "2021-10-19",
+    "place": "12",
+    "fina_points": "543.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700038,
+      "display_name": "Emmett Kowalczuk",
+      "first_name": "Emmett",
+      "last_name": "Kowalczuk",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800001,
+      "name": "2021 Sample Fall Classic",
+      "startdate": "2021-10-18",
+      "enddate": "2021-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.75,65.57,100.81,136.04"
+    }
+  },
+  {
+    "id": 600039,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "126.76",
+    "seedtime": "128.26",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-22",
+    "place": "9",
+    "fina_points": "671.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700039,
+      "display_name": "Desmond Marlowe",
+      "first_name": "Desmond",
+      "last_name": "Marlowe",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.65,61.10,93.93,126.76"
+    }
+  },
+  {
+    "id": 600040,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "120.87",
+    "seedtime": "120.71",
+    "seedcourse": "Y",
+    "dateofswim": "2023-02-21",
+    "place": "10",
+    "fina_points": "774.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700040,
+      "display_name": "Idris Okonjo",
+      "first_name": "Idris",
+      "last_name": "Okonjo",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800011,
+      "name": "2023 Sample Winter Championships",
+      "startdate": "2023-02-20",
+      "enddate": "2023-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.32,58.26,89.56,120.87"
+    }
+  },
+  {
+    "id": 600041,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "133.15",
+    "seedtime": "134.25",
+    "seedcourse": "Y",
+    "dateofswim": "2022-12-12",
+    "place": "34",
+    "fina_points": "579.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700041,
+      "display_name": "Silas Fennimore",
+      "first_name": "Silas",
+      "last_name": "Fennimore",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800006,
+      "name": "2022 Sample Holiday Invitational",
+      "startdate": "2022-12-12",
+      "enddate": "2022-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.09,64.18,98.66,133.15"
+    }
+  },
+  {
+    "id": 600042,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "133.97",
+    "seedtime": "134.32",
+    "seedcourse": "Y",
+    "dateofswim": "2023-10-20",
+    "place": "37",
+    "fina_points": "569.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700042,
+      "display_name": "Caleb Thistlewood",
+      "first_name": "Caleb",
+      "last_name": "Thistlewood",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800009,
+      "name": "2023 Sample Fall Classic",
+      "startdate": "2023-10-18",
+      "enddate": "2023-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.28,64.57,99.27,133.97"
+    }
+  },
+  {
+    "id": 600043,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "120.87",
+    "seedtime": "121.82",
+    "seedcourse": "Y",
+    "dateofswim": "2022-02-21",
+    "place": "13",
+    "fina_points": "774.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700043,
+      "display_name": "Emmett Castellane",
+      "first_name": "Emmett",
+      "last_name": "Castellane",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800007,
+      "name": "2022 Sample Winter Championships",
+      "startdate": "2022-02-20",
+      "enddate": "2022-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.32,58.26,89.56,120.87"
+    }
+  },
+  {
+    "id": 600044,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "131.70",
+    "seedtime": "133.98",
+    "seedcourse": "Y",
+    "dateofswim": "2021-12-14",
+    "place": "34",
+    "fina_points": "599.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700044,
+      "display_name": "Caleb Quillfeather",
+      "first_name": "Caleb",
+      "last_name": "Quillfeather",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800002,
+      "name": "2021 Sample Holiday Invitational",
+      "startdate": "2021-12-12",
+      "enddate": "2021-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.76,63.48,97.59,131.70"
+    }
+  },
+  {
+    "id": 600045,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "130.22",
+    "seedtime": "132.83",
+    "seedcourse": "Y",
+    "dateofswim": "2025-12-14",
+    "place": "40",
+    "fina_points": "619.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700045,
+      "display_name": "Lachlan Dunmoor",
+      "first_name": "Lachlan",
+      "last_name": "Dunmoor",
+      "gender": "M",
+      "gradhs": 2025,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800018,
+      "name": "2025 Sample Holiday Invitational",
+      "startdate": "2025-12-12",
+      "enddate": "2025-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.43,62.77,96.49,130.22"
+    }
+  },
+  {
+    "id": 600046,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "127.35",
+    "seedtime": "131.62",
+    "seedcourse": "Y",
+    "dateofswim": "2021-02-22",
+    "place": "39",
+    "fina_points": "662.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700046,
+      "display_name": "Silas Nakamori",
+      "first_name": "Silas",
+      "last_name": "Nakamori",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800003,
+      "name": "2021 Sample Winter Championships",
+      "startdate": "2021-02-20",
+      "enddate": "2021-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.78,61.38,94.37,127.35"
+    }
+  },
+  {
+    "id": 600047,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "127.36",
+    "seedtime": "132.31",
+    "seedcourse": "Y",
+    "dateofswim": "2022-03-16",
+    "place": "7",
+    "fina_points": "662.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700047,
+      "display_name": "Emmett Okonjo",
+      "first_name": "Emmett",
+      "last_name": "Okonjo",
+      "gender": "M",
+      "gradhs": 2022,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800008,
+      "name": "2022 Sample Spring Senior Meet",
+      "startdate": "2022-03-14",
+      "enddate": "2022-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.78,61.39,94.37,127.36"
+    }
+  },
+  {
+    "id": 600048,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "135.65",
+    "seedtime": "135.63",
+    "seedcourse": "Y",
+    "dateofswim": "2023-03-16",
+    "place": "35",
+    "fina_points": "548.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700048,
+      "display_name": "Amari Birchall",
+      "first_name": "Amari",
+      "last_name": "Birchall",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800012,
+      "name": "2023 Sample Spring Senior Meet",
+      "startdate": "2023-03-14",
+      "enddate": "2023-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.66,65.38,100.52,135.65"
+    }
+  },
+  {
+    "id": 600049,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "135.00",
+    "seedtime": "136.94",
+    "seedcourse": "Y",
+    "dateofswim": "2024-03-15",
+    "place": "35",
+    "fina_points": "556.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700049,
+      "display_name": "Lachlan Kowalczuk",
+      "first_name": "Lachlan",
+      "last_name": "Kowalczuk",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800016,
+      "name": "2024 Sample Spring Senior Meet",
+      "startdate": "2024-03-14",
+      "enddate": "2024-03-16",
+      "city": "Fairfax",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.51,65.07,100.03,135.00"
+    }
+  },
+  {
+    "id": 600050,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "132.79",
+    "seedtime": "133.97",
+    "seedcourse": "Y",
+    "dateofswim": "2023-10-20",
+    "place": "23",
+    "fina_points": "584.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700050,
+      "display_name": "Lachlan Quillfeather",
+      "first_name": "Lachlan",
+      "last_name": "Quillfeather",
+      "gender": "M",
+      "gradhs": 2024,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800009,
+      "name": "2023 Sample Fall Classic",
+      "startdate": "2023-10-18",
+      "enddate": "2023-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "30.01,64.00,98.40,132.79"
+    }
+  },
+  {
+    "id": 600051,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "121.33",
+    "seedtime": "122.77",
+    "seedcourse": "Y",
+    "dateofswim": "2023-02-20",
+    "place": "17",
+    "fina_points": "766.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700051,
+      "display_name": "Mateo Birchall",
+      "first_name": "Mateo",
+      "last_name": "Birchall",
+      "gender": "M",
+      "gradhs": 2023,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800011,
+      "name": "2023 Sample Winter Championships",
+      "startdate": "2023-02-20",
+      "enddate": "2023-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.42,58.48,89.91,121.33"
+    }
+  },
+  {
+    "id": 600052,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "126.17",
+    "seedtime": "125.93",
+    "seedcourse": "Y",
+    "dateofswim": "2023-10-20",
+    "place": "18",
+    "fina_points": "681.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700052,
+      "display_name": "Owen Vasquero",
+      "first_name": "Owen",
+      "last_name": "Vasquero",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800009,
+      "name": "2023 Sample Fall Classic",
+      "startdate": "2023-10-18",
+      "enddate": "2023-10-20",
+      "city": "Richmond",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.51,60.81,93.49,126.17"
+    }
+  },
+  {
+    "id": 600053,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "117.42",
+    "seedtime": "119.05",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "11",
+    "fina_points": "845.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700053,
+      "display_name": "Seán O'Dunleavy",
+      "first_name": "Seán",
+      "last_name": "O'Dunleavy",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "26.54,56.60,87.01,117.42"
+    }
+  },
+  {
+    "id": 600054,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "119.99",
+    "seedtime": "121.30",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "12",
+    "fina_points": "792.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700054,
+      "display_name": "Marcus Ellery-Voss",
+      "first_name": "Marcus",
+      "last_name": "Ellery-Voss",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.12,57.84,88.91,119.99"
+    }
+  },
+  {
+    "id": 600055,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "120.00",
+    "seedtime": "120.50",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "1",
+    "fina_points": "791.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700055,
+      "display_name": "Bram Ostrander",
+      "first_name": "Bram",
+      "last_name": "Ostrander",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.12,57.84,88.92,120.00"
+    }
+  },
+  {
+    "id": 600056,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "121.37",
+    "seedtime": "125.90",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "25",
+    "fina_points": "765.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700056,
+      "display_name": "Nico Falkenrath",
+      "first_name": "Nico",
+      "last_name": "Falkenrath",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.43,58.50,89.94,121.37"
+    }
+  },
+  {
+    "id": 600057,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "121.37",
+    "seedtime": "122.00",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "5",
+    "fina_points": "765.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700057,
+      "display_name": "Pierce Falkenrath",
+      "first_name": "Pierce",
+      "last_name": "Falkenrath",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.43,58.50,89.94,121.37"
+    }
+  },
+  {
+    "id": 600058,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "118.76",
+    "seedtime": "120.11",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "18",
+    "fina_points": "817.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700058,
+      "display_name": "Gideon Wrenfield",
+      "first_name": "Gideon",
+      "last_name": "Wrenfield",
+      "gender": "M",
+      "gradhs": null,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "26.84,57.24,88.00,118.76"
+    }
+  },
+  {
+    "id": 600059,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "122.48",
+    "seedtime": "123.40",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "40",
+    "fina_points": "744.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700059,
+      "display_name": "Lucian Harrowgate",
+      "first_name": "Lucian",
+      "last_name": "Harrowgate",
+      "gender": "M",
+      "gradhs": 2026,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": null,
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.68,59.04,90.76,122.48"
+    }
+  },
+  {
+    "id": 600060,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "123.15",
+    "seedtime": null,
+    "seedcourse": null,
+    "dateofswim": "2026-12-12",
+    "place": "7",
+    "fina_points": "732.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700060,
+      "display_name": "Jasper Coldwater",
+      "first_name": "Jasper",
+      "last_name": "Coldwater",
+      "gender": "M",
+      "gradhs": 2029,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.83,59.36,91.25,123.15"
+    }
+  },
+  {
+    "id": 600061,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "124.02",
+    "seedtime": "141.60",
+    "seedcourse": "L",
+    "dateofswim": "2026-12-12",
+    "place": "5",
+    "fina_points": "717.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700061,
+      "display_name": "Ansel Brightwater",
+      "first_name": "Ansel",
+      "last_name": "Brightwater",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900006,
+      "name": "Blue Ridge Bluefins",
+      "abbr": "BLUE",
+      "teamcode": "BRBF",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.03,59.78,91.90,124.02"
+    }
+  },
+  {
+    "id": 600062,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "125.33",
+    "seedtime": "126.10",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "14",
+    "fina_points": "695.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700062,
+      "display_name": "Corin Vandermeer",
+      "first_name": "Corin",
+      "last_name": "Vandermeer",
+      "gender": "M",
+      "gradhs": 2028,
+      "state": "NC",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900004,
+      "name": "Rappahannock Rapids",
+      "abbr": "RAPD",
+      "teamcode": "RPRP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.32,60.41,92.87,125.33"
+    }
+  },
+  {
+    "id": 600063,
+    "eventgender": "X",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "126.71",
+    "seedtime": "128.04",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "25",
+    "fina_points": "672.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700063,
+      "display_name": "Tavish Underhill",
+      "first_name": "Tavish",
+      "last_name": "Underhill",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900003,
+      "name": "Piedmont Pikes",
+      "abbr": "PIKE",
+      "teamcode": "PMPK",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "28.64,61.07,93.89,126.71"
+    }
+  },
+  {
+    "id": 600064,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "FIN",
+    "eventtime": "122.90",
+    "seedtime": "124.00",
+    "seedcourse": "Y",
+    "dateofswim": "2026-02-20",
+    "place": "10",
+    "fina_points": "737.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700064,
+      "display_name": "Leif Sandoval-Reyes",
+      "first_name": "Leif",
+      "last_name": "Sandoval-Reyes",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800023,
+      "name": "2026 Sample Winter Championships",
+      "startdate": "2026-02-20",
+      "enddate": "2026-02-22",
+      "city": "Christiansburg",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.78,59.24,91.07,122.90"
+    }
+  },
+  {
+    "id": 600065,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "120.64",
+    "seedtime": "122.90",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "16",
+    "fina_points": "779.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700064,
+      "display_name": "Leif Sandoval-Reyes",
+      "first_name": "Leif",
+      "last_name": "Sandoval-Reyes",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900001,
+      "name": "Shenandoah Stingrays",
+      "abbr": "STNG",
+      "teamcode": "SHST",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "27.26,58.15,89.39,120.64"
+    }
+  },
+  {
+    "id": 600066,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "112.10",
+    "seedtime": "118.00",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "36",
+    "fina_points": "971.00",
+    "legal": false,
+    "isValid": true,
+    "swimmer": {
+      "id": 700065,
+      "display_name": "Dorian Foxworth",
+      "first_name": "Dorian",
+      "last_name": "Foxworth",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "25.33,54.03,83.07,112.10"
+    }
+  },
+  {
+    "id": 600067,
+    "eventgender": "F",
+    "eventdistance": 200,
+    "eventstroke": "3",
+    "eventcourse": "Y",
+    "eventround": "PRE",
+    "eventtime": "128.45",
+    "seedtime": "130.00",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "29",
+    "fina_points": "645.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700066,
+      "display_name": "Maren Solheim",
+      "first_name": "Maren",
+      "last_name": "Solheim",
+      "gender": "F",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900002,
+      "name": "Tidewater Tarpons",
+      "abbr": "TARP",
+      "teamcode": "TWTP",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "29.03,61.91,95.18,128.45"
+    }
+  },
+  {
+    "id": 600068,
+    "eventgender": "M",
+    "eventdistance": 200,
+    "eventstroke": "2",
+    "eventcourse": "Y",
+    "eventround": "TIM",
+    "eventtime": "104.88",
+    "seedtime": "106.00",
+    "seedcourse": "Y",
+    "dateofswim": "2026-12-12",
+    "place": "27",
+    "fina_points": "1185.00",
+    "legal": true,
+    "isValid": true,
+    "swimmer": {
+      "id": 700067,
+      "display_name": "Ezra Whitlock",
+      "first_name": "Ezra",
+      "last_name": "Whitlock",
+      "gender": "M",
+      "gradhs": 2027,
+      "state": "VA",
+      "country": "USA",
+      "absolute_url": null
+    },
+    "meet": {
+      "id": 800022,
+      "name": "2026 Sample Holiday Invitational",
+      "startdate": "2026-12-12",
+      "enddate": "2026-12-14",
+      "city": "Norfolk",
+      "state": "VA",
+      "lsc": "VA",
+      "absolute_url": null
+    },
+    "team": {
+      "id": 900005,
+      "name": "Old Dominion Otters",
+      "abbr": "OTTR",
+      "teamcode": "ODOT",
+      "lsc": "VA",
+      "state": "VA",
+      "absolute_url": null
+    },
+    "split": {
+      "splitdistance": 50,
+      "splittimes": "23.70,50.55,77.72,104.88"
+    }
+  }
+]
