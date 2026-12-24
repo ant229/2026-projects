@@ -1,0 +1,196 @@
+// Loads the sample files and answers questions about one swimmer, team, meet or event.
+
+import { parseEvent, seasonOf } from './format.js';
+
+const DAY = 86400000;
+const addDays = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString().slice(0, 10);
+
+function rows(csv) {
+  return csv.trim().split('\n').slice(1).map((line) => line.split(','));
+}
+const numbers = (text) => (text ? text.split(' ').map(Number) : []);
+const push = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
+
+export function buildStore(core, swimsCsv, relaysCsv) {
+  const byId = (list) => new Map(list.map((item) => [item.id, item]));
+  const store = {
+    ...core,
+    swimmerById: byId(core.swimmers), teamById: byId(core.teams), meetById: byId(core.meets),
+    swimsOf: new Map(), swimsAt: new Map(), relaysAt: new Map(), relaysOfTeam: new Map(), relaysOfSwimmer: new Map(),
+    swimCount: 0, events: [], lines: new Map(), scores: new Map(), cache: new Map(),
+  };
+  for (const course of ['Y', 'L']) for (const event of Object.keys(core.reference[course])) store.events.push(`${event}-${course}`);
+
+  for (const [swimmer, meet, event, round, offset, heat, lane, place, seed, time, splits] of rows(swimsCsv)) {
+    const swim = {
+      id: store.swimCount++, swimmer: store.swimmerById.get(+swimmer), meet: store.meetById.get(+meet), event, round,
+      heat: +heat, lane: +lane, place: +place, seed: seed ? +seed : null, time: +time, splits: numbers(splits),
+    };
+    swim.date = addDays(swim.meet.start, +offset);
+    push(store.swimsOf, swim.swimmer.id, swim);
+    push(store.swimsAt, swim.meet.id, swim);
+  }
+  for (const [meet, event, gender, team, place, time, members, legs] of rows(relaysCsv)) {
+    const relay = {
+      meet: store.meetById.get(+meet), event, gender, team: store.teamById.get(+team), place: +place, time: +time,
+      members: numbers(members).map((id) => store.swimmerById.get(id)), legs: numbers(legs),
+    };
+    push(store.relaysAt, relay.meet.id, relay);
+    push(store.relaysOfTeam, relay.team.id, relay);
+    relay.members.forEach((s, leg) => push(store.relaysOfSwimmer, s.id, { ...relay, leg }));
+  }
+  buildLines(store);
+  store.gaps = findGaps(store.program);
+  return store;
+}
+
+const fastest = (swims) => swims.reduce((best, s) => (!best || s.time < best.time ? s : best), null);
+
+/** One "line" per swimmer and event: every legal swim in date order, and how the best time moved. */
+function buildLines(store) {
+  const seasonStart = `${seasonOf(store.asOf)}-09-01`;
+  const yearAgo = `${Number(store.asOf.slice(0, 4)) - 1}${store.asOf.slice(4)}`;
+  for (const [id, swims] of store.swimsOf) {
+    const events = new Map();
+    for (const swim of swims) if (swim.place) push(events, swim.event, swim);
+    const lines = new Map();
+    for (const [event, list] of events) {
+      const best = fastest(list);
+      const dropSince = (start) => {
+        const before = fastest(list.filter((s) => s.date < start));
+        return before && best.date >= start ? before.time - best.time : 0;
+      };
+      const first = fastest(list.filter((s) => seasonOf(s.date) === seasonOf(list[0].date)));
+      lines.set(event, {
+        event, swims: list, best, points: points(store, best),
+        drop: { season: dropSince(seasonStart), year: dropSince(yearAgo), career: first.time - best.time },
+        fade: fade(list),
+      });
+    }
+    store.lines.set(id, lines);
+    const top = [...lines.values()].filter((l) => l.event.endsWith('Y')).sort((a, b) => b.points - a.points).slice(0, 3);
+    store.scores.set(id, top.length ? Math.round(top.reduce((sum, l) => sum + l.points, 0) / top.length) : 0);
+  }
+}
+
+/** 1000 is the reference time for that event; the scale is cubed, like the points used in world swimming. */
+export function points(store, swim) {
+  const { distance, stroke, course } = parseEvent(swim.event);
+  const reference = store.reference[course][`${distance}-${stroke}`][swim.swimmer.g === 'F' ? 1 : 0] * 100;
+  return Math.round(1000 * (reference / swim.time) ** 3);
+}
+
+/** How much slower the second half is than the first, as a share of the whole, over the last three swims. */
+function fade(list) {
+  const { stroke } = parseEvent(list[0].event);
+  const recent = list.slice(-3).filter((s) => s.splits.length > 1 && s.splits.length % 2 === 0);
+  if (stroke === 'im' || !recent.length) return null;
+  const share = recent.map((s) => halves(s).difference / s.time);
+  return share.reduce((a, b) => a + b, 0) / share.length;
+}
+export function halves(swim) {
+  const middle = swim.splits.length / 2;
+  const sum = (legs) => legs.reduce((a, b) => a + b, 0);
+  const front = sum(swim.splits.slice(0, middle));
+  return { front, back: swim.time - front, difference: swim.time - 2 * front };
+}
+
+export const lineOf = (store, swimmer, event) => store.lines.get(swimmer.id)?.get(event) ?? null;
+export const linesOf = (store, swimmer) =>
+  [...(store.lines.get(swimmer.id)?.values() ?? [])].sort((a, b) => b.points - a.points);
+export const scoreOf = (store, swimmer) => store.scores.get(swimmer.id) ?? 0;
+
+/** Everyone of one gender with a time in an event, fastest first. */
+export function ranking(store, event, gender) {
+  const key = `rank ${event} ${gender}`;
+  if (!store.cache.has(key)) {
+    const list = store.swimmers.filter((s) => s.g === gender).map((s) => lineOf(store, s, event)).filter(Boolean);
+    store.cache.set(key, list.sort((a, b) => a.best.time - b.best.time));
+  }
+  return store.cache.get(key);
+}
+/** Share of same-event swimmers who fade more than this one: 90 means a strong finisher. */
+export function finishRank(store, line) {
+  if (line.fade === null) return null;
+  const others = ranking(store, line.event, line.best.swimmer.g).filter((l) => l.fade !== null);
+  if (others.length < 8) return null;
+  return Math.round((100 * others.filter((l) => l.fade > line.fade).length) / (others.length - 1));
+}
+/** Share of the same high school class this swimmer is faster than. */
+export function classRank(store, line) {
+  const { g, grad } = line.best.swimmer;
+  const others = ranking(store, line.event, g).filter((l) => l !== line && l.best.swimmer.grad === grad);
+  if (others.length < 8) return null;
+  return Math.round((100 * others.filter((l) => l.best.time > line.best.time).length) / others.length);
+}
+/** Average splits of up to 25 same-gender swimmers whose best is closest to this time. */
+export function similarSplits(store, swim) {
+  const near = ranking(store, swim.event, swim.swimmer.g)
+    .filter((l) => l.best.swimmer !== swim.swimmer)
+    .sort((a, b) => Math.abs(a.best.time - swim.time) - Math.abs(b.best.time - swim.time)).slice(0, 25);
+  if (near.length < 5) return null;
+  // Scaled to the same finishing time, so only the pacing differs.
+  return swim.splits.map((_, i) =>
+    (swim.time * near.reduce((sum, l) => sum + l.best.splits[i] / l.best.time, 0)) / near.length);
+}
+export function seasonBests(line) {
+  const seasons = new Map();
+  for (const swim of line.swims) {
+    const year = seasonOf(swim.date);
+    if (!seasons.has(year) || swim.time < seasons.get(year).time) seasons.set(year, swim);
+  }
+  return [...seasons].map(([year, swim], i, all) => ({ year, swim, change: i ? swim.time - all[i - 1][1].time : null }));
+}
+export function gradeBests(store, event, gender) {
+  const grades = new Map([9, 10, 11, 12].map((g) => [g, new Map()]));
+  for (const line of ranking(store, event, gender)) for (const swim of line.swims) {
+    const grade = 12 - (swim.swimmer.grad - seasonOf(swim.date) - 1);
+    const bests = grades.get(grade);
+    if (bests) bests.set(swim.swimmer.id, Math.min(swim.time, bests.get(swim.swimmer.id) ?? Infinity));
+  }
+  return [...grades].map(([grade, bests]) => {
+    const times = [...bests.values()].sort((a, b) => a - b);
+    return { grade, swimmers: times.length, top: times[Math.floor(times.length * 0.1)], middle: times[Math.floor(times.length / 2)] };
+  }).filter((g) => g.swimmers >= 5);
+}
+
+// ---------- the coach's own program ----------
+
+/** The best final a time would have made at the conference meet: "A", "B", "C" or null. */
+export function finalFor(store, event, gender, time) {
+  const cuts = store.program.cuts[gender][event];
+  if (!cuts) return null;
+  const index = cuts.findIndex((cut) => time <= cut);
+  return index < 0 ? null : 'ABC'[index];
+}
+export const returningScorers = (program, gender, event) =>
+  program.roster.filter((r) => r.g === gender && r.year !== 'SR' && r.times[event] <= program.cuts[gender][event][2])
+    .sort((a, b) => a.times[event] - b.times[event]);
+
+/** Events where fewer than two returning swimmers would score. */
+function findGaps(program) {
+  const gaps = {};
+  for (const gender of ['M', 'F']) {
+    gaps[gender] = Object.keys(program.cuts[gender]).filter((event) => returningScorers(program, gender, event).length < 2);
+  }
+  return gaps;
+}
+
+export async function loadStore(onProgress) {
+  const files = ['data/core.json', 'data/swims.csv', 'data/relays.csv'];
+  const received = files.map(() => 0);
+  const texts = await Promise.all(files.map(async (file, i) => {
+    const response = await fetch(file);
+    if (!response.ok) throw new Error(`${file} answered ${response.status}`);
+    const chunks = [];
+    for (const reader = response.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received[i] += value.length;
+      onProgress(received.reduce((a, b) => a + b, 0));
+    }
+    return new Blob(chunks).text();
+  }));
+  return buildStore(JSON.parse(texts[0]), texts[1], texts[2]);
+}
