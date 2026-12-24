@@ -51,6 +51,11 @@ test('never reads a "not" as its opposite', () => {
     ['least improved women', [], 'least improved women'], ["men who don't swim the 100 fly, class of 2028", ['Men', 'Class of 2028'], "don't swim the 100 fly"],
     ['everyone except juniors', [], 'except juniors'], ['never committed to anything but from Ohio', ['OH', 'Uncommitted'], null],
     ['women under 3.0 GPA', ['Women'], 'under 3.0 gpa'], ['men with a GPA below 3', ['Men'], 'gpa below 3'], ['girls, 3.2 GPA or lower', ['Women'], '3.2 gpa or lower'],
+    ['women not from Texas under 23.5 in the 50 free', ['Women'], 'not from texas under 23.5 in the 50 free'],
+    ['men, not seniors under 48.5 in the 100 free', ['Men'], 'not seniors under 48.5 in the 100 free'],
+    ['women without a 3.5 GPA', ['Women'], 'without a 3.5 gpa'], ['women, no more than a 3.5 GPA', ['Women'], 'no more than a 3.5 gpa'],
+    ["women who hasn't broken 50.00 in the 100 free", ['Women'], "hasn't broken 50.00 in the 100 free"],
+    ['women with a GPA of 3.0 max', ['Women'], 'gpa of 3.0 max'], ['nobody over 23 in the 50 free', [], 'nobody over 23 in the 50 free'],
   ]) {
     const read = words(question);
     assert.deepEqual(read.chips, chipsLeft, question);
@@ -92,6 +97,8 @@ test('a follow-up narrows the last search', () => {
   assert.deepEqual(words('only uncommitted ones from Ohio', first).chips, ['Women', 'OH', '200 free, under 1:55.00', 'Uncommitted']);
   assert.deepEqual(words('just 1:52 or faster in the 200 free', first).chips, ['Women', '200 free, under 1:52.01']);
   assert.deepEqual(words('men in the 100 fly', first).chips, ['Men', '100 fly']);
+  const either = words('100 free under 50 or 200 free under 1:50').filters;
+  assert.deepEqual(words('only 200 free under 1:49', either).chips, ['200 free, under 1:49.00']);
 });
 
 test('results meet every filter, in order', () => {
@@ -137,6 +144,9 @@ test("Claude's answer is checked before it is used", async () => {
   const unknown = await askClaude(sample({ filters: { gender: 'F', wants: [{ events: ['75-free-Y'], under: 4000, final: 'C' }] } }), 'q', store, null);
   assert.deepEqual([unknown.filters.wants, unknown.unread], [[], ['75-free-Y']]);
   assert.deepEqual(good.unread, ['nice kids', 'nope']);
+  const loose = await askClaude(sample({ filters: { gender: 'F', wants: [{ under: 5000 }, { or: [{ events: ['100-fly-Y'], under: 5500 }] }] } }), 'q', store, null);
+  assert.deepEqual(chips(loose.filters, store).map((c) => c.words), ['Women', '100 fly, under 55.00']);
+  assert.deepEqual(loose.unread, ['a time with no event']);
   await assert.rejects(askClaude(sample('sorry'), 'q', store, null));
 });
 

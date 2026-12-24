@@ -69,7 +69,7 @@ export function readQuestion(question, store, previous = null) {
   take(/\b(?:not|isn't|aren't|never) uncommitted\b/g, () => { f.committed = true; });
   take(/\b(?:un|(?:not|never|hasn't|haven't|isn't|aren't)(?: \w+ing| been| yet| already| verbally)* |non-?)committed(?: yet)?\b|\b(?:no|without an?) commitments?(?: yet)?\b|\bstill (?:available|on the market|open)\b|\bavailable\b/g, () => { f.committed = false; });
   // Nothing else can be excluded, so the whole phrase is reported instead of guessed at.
-  take(/\b(?:not|no|non|never|nor|neither|except(?: for)?|excluding|exclude|without|besides|(?<!\bat )least|\w+n't|cannot)\b[^,.;?!]*?(?=[,;?!]|\.(?!\d)|\s(?:but|who|with|whose)\b|$)/g, (whole) => { unread.push(whole.replace(/\0+/g, '…').trim()); });
+  take(/\b(?:not|no|non|never|nor|neither|except(?: for)?|excluding|exclude|without|besides|(?<!\bat )least|\w+n't|cannot|nobody|no one|none)\b(?:[^,.;?!]|\.(?=\d)|(?<=\bst)\.)*?(?=[,;?!]|(?<!\bst)\.(?!\d)|\s(?:but|who|with|whose)\b|$)/g, (whole) => { unread.push(whole.replace(/\0+/g, '…').trim()); });
 
   // Names first, so "Cole" or "Harper" are not mistaken for anything else.
   const names = [];
@@ -128,7 +128,7 @@ export function readQuestion(question, store, previous = null) {
 
   // There is no filter for a highest GPA.
   const most = '(?:under|below|less than|lower than|worse than|at most|up to|maximum|max)';
-  const lower = '(?:or|and) (?:lower|below|under|less|worse)';
+  const lower = '(?:(?:or|and) (?:lower|below|under|less|worse)|max(?:imum)?|tops|at most)';
   for (const pattern of [`${most}(?: an?| of)? [0-4](?:\\.\\d{1,2})? (?:gpas?|grade point)`, `gpas?(?: is| of| that's)? ${most}(?: an?)? [0-4](?:\\.\\d{1,2})?`,
     `[0-4](?:\\.\\d{1,2})? ${lower} gpas?`, `[0-4](?:\\.\\d{1,2})? gpas? ${lower}`, `gpas?(?: of)? [0-4](?:\\.\\d{1,2})? ${lower}`]) {
     take(new RegExp(`\\b${pattern}\\b`, 'g'), (whole) => { unread.push(whole); });
@@ -284,8 +284,11 @@ export function merge(previous, next) {
     out[key] = value;
   }
   for (const want of next.wants) {
-    const same = out.wants.find((w) => w.events.join() === want.events.join());
-    if (same) for (const [key, value] of Object.entries(want)) { if (value !== null) same[key] = value; }
+    const key = want.events.join();
+    const same = out.wants.find((w) => w.events.join() === key && !w.or.length);
+    const choice = out.wants.findIndex((w) => [w, ...w.or].some((o) => o.events.join() === key));
+    if (!same && choice >= 0) out.wants[choice] = want; // picking one side of an either-or
+    else if (same) for (const [key, value] of Object.entries(want)) { if (value !== null) same[key] = value; }
     else out.wants.push(want);
   }
   return out;

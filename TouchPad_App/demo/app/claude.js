@@ -1,7 +1,7 @@
 // Asks Claude to turn a question into search filters. Claude never sees or returns swimmer records,
 // and clean() drops anything in its answer that is not a real filter.
 
-import { clean, isEmpty, unknownEvents } from './filters.js';
+import { clean, droppedWants, isEmpty } from './filters.js';
 
 const TIMEOUT = 20000;
 
@@ -46,7 +46,7 @@ export async function askClaude(sample, question, store, previous) {
   try {
     const answer = await sample.json(`${instructions(store, previous)}\n\nQuestion: ${JSON.stringify(question)}`, { signal: controller.signal });
     const unread = Array.isArray(answer?.unread) ? answer.unread.filter((u) => typeof u === 'string').map((u) => u.slice(0, 120)).slice(0, 5) : [];
-    unread.push(...unknownEvents(answer?.filters, store));
+    unread.push(...droppedWants(answer?.filters, store));
     const filters = clean(answer?.filters, store);
     if (isEmpty(filters) && !unread.length) throw new Error('Claude returned no filters');
     return { filters, unread };

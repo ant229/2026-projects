@@ -31,13 +31,15 @@ function cleanWant(want, store, nested = false) {
     or: nested ? [] : list(want?.or).slice(0, 5).map((w) => cleanWant(w, store, true)).filter(Boolean),
   };
   // An event we don't have must not turn into "any event".
-  const unknown = list(want?.events).length > 0 && !events.length;
-  if (unknown) return out.or.length ? { ...out.or[0], or: out.or.slice(1) } : null;
-  return events.length || out.final || out.drop || out.finish ? out : null;
+  const unusable = !events.length && (list(want?.events).length > 0 || !(out.final || out.drop || out.finish));
+  if (unusable) return out.or.length ? { ...out.or[0], or: out.or.slice(1) } : null;
+  return out;
 }
-/** Events a reader asked for that are not in the data, so the page can say so. */
-export const unknownEvents = (raw, store) => list(raw?.wants).flatMap((w) => [w, ...list(w?.or)])
-  .flatMap((w) => list(w?.events)).filter((e) => !store.events.includes(e)).map((e) => String(e).slice(0, 40));
+/** Requirements clean() leaves out, so the page can say so: events not in the data, and times with no event. */
+export const droppedWants = (raw, store) => list(raw?.wants).flatMap((w) => [w, ...list(w?.or)]).flatMap((w) => {
+  if (list(w?.events).length) return list(w.events).filter((e) => !store.events.includes(e)).map((e) => String(e).slice(0, 40));
+  return (w?.under || w?.atLeast) && !cleanWant({ ...w, or: [] }, store) ? ['a time with no event'] : [];
+});
 
 /** Keep only fields and values we recognise, whoever filled them in. */
 export function clean(raw, store) {
