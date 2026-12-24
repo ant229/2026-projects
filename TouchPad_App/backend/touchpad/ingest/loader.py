@@ -14,6 +14,10 @@ from touchpad.models import DataSource
 START_FRESH = (
     "TRUNCATE imports, results, splits, swimmers, meets, teams RESTART IDENTITY"
 )
+# DATABASE_URL is only in .env, not in the person's shell, so the command has to read it from there.
+START_FRESH_COMMAND = (
+    f"""uv run --env-file ../.env sh -c 'psql "$DATABASE_URL" -c "{START_FRESH}"'"""
+)
 
 
 class LoadRefused(Exception):
@@ -79,8 +83,8 @@ def _refuse_to_mix(cursor: Cursor, new_source: DataSource) -> None:
         held, new = ("real", "sample") if new_source == "sample" else ("sample", "real")
         raise LoadRefused(
             f"This database holds {held} data, so {new} data can't be added to it. "
-            f"To start fresh, delete everything in it and load again:\n"
-            f'  psql "$DATABASE_URL" -c "{START_FRESH}"'
+            f"To start fresh, delete everything in it by running this from backend/, "
+            f"then load again:\n{START_FRESH_COMMAND}"
         )
 
 

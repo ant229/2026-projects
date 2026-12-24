@@ -8,11 +8,24 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
 
 def _storable(text: str) -> str:
-    if "\x00" in text:
+    try:
+        text.encode("utf-8")  # fails on half an emoji, which JSON allows
+        storable = "\x00" not in text
+    except UnicodeEncodeError:
+        storable = False
+    if not storable:
         raise ValueError("contains a character the database can't store")
     return text
 
@@ -35,6 +48,22 @@ def _above_zero(value: Decimal) -> Decimal:
     if value <= 0:
         raise ValueError("must be more than zero")
     return value
+
+
+def _no_time_means_missing(value: Any) -> Any:
+    # "NT" is swimming's own way of writing "no time". A seed of zero can only mean the same.
+    if str(value).strip().upper() == "NT":
+        return None
+    try:
+        return None if float(value) == 0 else value
+    except (TypeError, ValueError):
+        return value
+
+
+SeedTime = Annotated[Hundredths | None, BeforeValidator(_no_time_means_missing)]
+# Search puts "https://www.swimcloud.com" in front of this. Without the leading slash, text such
+# as "@other.example" would turn that into a link to another site.
+SitePath = Annotated[Text, Field(pattern=r"^/[^/]")]
 
 
 class _Part(BaseModel):
@@ -61,7 +90,7 @@ class Swimmer(_Part):
     gradhs: WholeNumber | None = None
     state: Text | None = None
     country: Text | None = None
-    absolute_url: Text | None = None
+    absolute_url: SitePath | None = None
 
 
 class Meet(_Part):
@@ -72,7 +101,7 @@ class Meet(_Part):
     city: Text | None = None
     state: Text | None = None
     lsc: Text | None = None
-    absolute_url: Text | None = None
+    absolute_url: SitePath | None = None
 
 
 class Team(_Part):
@@ -82,7 +111,7 @@ class Team(_Part):
     teamcode: Text
     lsc: Text
     state: Text | None = None
-    absolute_url: Text | None = None
+    absolute_url: SitePath | None = None
 
 
 class Split(_Part):
@@ -100,7 +129,7 @@ class Record(_Part):
     eventcourse: Text
     eventround: Text | None = None
     eventtime: Annotated[Hundredths, AfterValidator(_above_zero)]
-    seedtime: Hundredths | None = None
+    seedtime: SeedTime = None
     seedcourse: Text | None = None
     dateofswim: date
     place: Text | None = None

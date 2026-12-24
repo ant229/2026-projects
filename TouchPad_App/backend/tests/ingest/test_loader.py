@@ -1,12 +1,14 @@
 """Checks each "done when" line of ticket TP-1."""
 
 import copy
+import os
+import subprocess
 
 import psycopg
 import pytest
 
 from touchpad.ingest import __main__ as command
-from touchpad.ingest.loader import START_FRESH, LoadRefused, load
+from touchpad.ingest.loader import START_FRESH_COMMAND, LoadRefused, load
 from touchpad.ingest.sources import SAMPLE_FILE, SampleSource
 
 TABLES = {
@@ -126,6 +128,10 @@ def test_a_changed_record_is_updated_and_others_are_kept(connection):
         ({"id": 2**31}, "id: Input should be less than or equal to 2147483647"),
         ({"swimmer__gender": "?"}, "swimmer.gender: Input should be 'M' or 'F'"),
         ({"meet__name": "a\x00b"}, "meet.name: Value error, contains a character"),
+        ({"meet__name": "a\ud800b"}, "meet.name: "),
+        ({"swimmer__absolute_url": "@evil.example/x"}, "swimmer.absolute_url: String should match"),
+        ({"swimmer__absolute_url": "//evil.example"}, "swimmer.absolute_url: String should match"),
+        ({"seedtime": "fast"}, "seedtime: Input should be a valid decimal"),
     ],
 )
 def test_a_bad_record_is_skipped_and_reported(connection, changes, reason):
@@ -152,6 +158,17 @@ def test_blank_optional_fields_are_saved_as_missing(connection):
     assert contents(connection)["splits"] == []
 
 
+@pytest.mark.parametrize("seed", ["NT", " nt ", "0.00", 0])
+def test_a_seed_that_means_no_time_is_saved_as_missing(connection, seed):
+    assert load(Records(changed(SAMPLE[0], seedtime=seed)), connection).skipped == []
+    assert connection.execute("SELECT drop_seconds FROM swim_results").fetchall() == [(None,)]
+
+
+def test_a_swimcloud_path_is_kept(connection):
+    load(Records(changed(SAMPLE[0], swimmer__absolute_url="/swimmer/1")), connection)
+    assert connection.execute("SELECT absolute_url FROM swimmers").fetchall() == [("/swimmer/1",)]
+
+
 def test_a_load_with_nothing_usable_is_refused(connection):
     with pytest.raises(LoadRefused, match="1 skipped"):
         load(Records({}), connection)
@@ -172,7 +189,7 @@ def test_a_database_failure_partway_keeps_nothing(connection):
 @pytest.mark.parametrize(
     ("first", "second"), [(SampleSource, MadeUpSource), (MadeUpSource, SampleSource)]
 )
-def test_sample_and_real_data_never_mix(connection, first, second):
+def test_sample_and_real_data_never_mix(connection, database_url, tmp_path, first, second):
     load(first(), connection)
     before = contents(connection)
 
@@ -180,9 +197,14 @@ def test_sample_and_real_data_never_mix(connection, first, second):
         load(second(), connection)
     assert contents(connection) == before
 
-    # Following the advice in the message works.
-    assert START_FRESH in str(refusal.value)
-    connection.execute(START_FRESH)
+    # Following the advice works when DATABASE_URL is only in .env, as the README sets it up.
+    assert START_FRESH_COMMAND in str(refusal.value)
+    (tmp_path / "backend").mkdir()
+    (tmp_path / ".env").write_text(f'DATABASE_URL="{database_url}"\n')
+    shell = {k: v for k, v in os.environ.items() if k != "DATABASE_URL"}
+    subprocess.run(
+        START_FRESH_COMMAND, shell=True, check=True, cwd=tmp_path / "backend", env=shell
+    )
     assert load(second(), connection).import_id == 1
 
 
