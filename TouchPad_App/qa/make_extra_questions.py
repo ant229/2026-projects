@@ -57,6 +57,7 @@ UNSUPPORTED = [
     ("Fastest juniors in the 200 breast", None),
     ("Fastest 200 breaststrokers not on Shenandoah Stingrays", None),
     ("Fastest swims in the 2024-2025 season", None),
+    ("Swims in the last month", None),
 ]
 
 if __name__ == "__main__":

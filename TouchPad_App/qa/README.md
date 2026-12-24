@@ -19,7 +19,7 @@ If a part isn't running, its tests stop with a message that says so. To run one 
 
 | Command | What it checks | Needs |
 | --- | --- | --- |
-| `uv run pytest tests/test_questions.py` | All 19 example questions, plus 31 other wordings, return the right swims | API |
+| `uv run pytest tests/test_questions.py` | All 19 example questions, plus 32 other wordings, return the right swims | API |
 | `uv run pytest tests/test_bad_input.py` | Bad or hostile input, the search limit, and a database that is down | API, database |
 | `uv run pytest tests/test_database_login.py` | The login search uses can't change data or read swimmers directly | Database |
 | `uv run pytest tests/test_page.py` | The page: searches, errors, keyboard, phone width, accessibility | API, page |

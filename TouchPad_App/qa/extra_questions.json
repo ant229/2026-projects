@@ -722,6 +722,11 @@
       "question": "Fastest swims in the 2024-2025 season",
       "status": "unsupported",
       "reason": null
+    },
+    {
+      "question": "Swims in the last month",
+      "status": "unsupported",
+      "reason": null
     }
   ]
 }

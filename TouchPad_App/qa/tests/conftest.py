@@ -126,7 +126,8 @@ def start_api(tmp_path):
         settings = {**os.environ, "DATABASE_URL_READER": database, "ANTHROPIC_API_KEY": ""}
         settings.pop("VIRTUAL_ENV", None)
         process = subprocess.Popen(
-            ["uv", "run", "python", "-m", "uvicorn", "touchpad.api:app", "--port", str(port)],
+            ["uv", "run", "python", "-m", "uvicorn", "touchpad.api:app", "--port", str(port),
+             "--no-proxy-headers"],
             cwd=APP_FOLDER / "backend", env=settings, stdout=log, stderr=log,
         )
         api = Api(f"http://127.0.0.1:{port}")

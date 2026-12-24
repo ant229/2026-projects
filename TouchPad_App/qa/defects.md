@@ -1,13 +1,14 @@
 # Problems found
 
 Tested 24 December 2026 with no Anthropic key, so the keyword reader answered every question. Search
-was at commit `f1469b3` (TP-2) and the page at `11c8d29` (TP-3).
+was at commit `f1469b3` (TP-2) and the page at `11c8d29` (TP-3). All three were retested at search commit
+`f5a7473`, with the page as merged, and all 122 tests passed.
 
 | # | Problem | Owner | Severity | Status |
 | --- | --- | --- | --- | --- |
-| 1 | "How old is ..." is read as a team search | TP-2 | Medium | Open |
-| 2 | "In the last month" means the previous calendar month | TP-2 | Low | Open |
-| 3 | The search limit can be dodged by calling the API directly | TP-2 | Low | Open |
+| 1 | "How old is ..." is read as a team search | TP-2 | Medium | Fixed |
+| 2 | "In the last month" means the previous calendar month | TP-2 | Low | Fixed: now unsupported |
+| 3 | The search limit can be dodged by calling the API directly | TP-2, TP-6 | Low | Fixed when the API is started with `--no-proxy-headers`. The main README must say so |
 
 ## 1. "How old is ..." is read as a team search
 
@@ -25,8 +26,8 @@ word "old" is part of "Old Dominion Otters". `test_unsupported[How old is Nico F
 **Should happen:** nine swimmers raced on 12 to 14 December, so most people would expect to see them.
 The agreed rules don't mention this wording, so returning unsupported would also be fair.
 
-**What happens:** no results, because it searched 1 to 30 November. No test covers it, as the rule isn't
-settled.
+**What happens:** no results, because it searched 1 to 30 November.
+`test_unsupported[Swims in the last month]` covers it.
 
 ## 3. The search limit can be dodged by calling the API directly
 
