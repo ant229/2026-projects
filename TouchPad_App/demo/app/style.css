@@ -69,6 +69,7 @@ nav b:not(:empty) { background: var(--black); color: var(--pad); border-radius: 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
 .chips button { background: var(--panel); border: 1px solid transparent; min-height: 44px; padding: 6px 14px; text-align: left; }
 .chips button:hover { border-color: var(--ink); }
+.results > .note { margin: -8px 0 16px; font-size: 15px; }
 .chips span { margin-left: 10px; font-size: 19px; line-height: 1; }
 .person { font-weight: 600; }
 .list td { padding-block: 12px; }

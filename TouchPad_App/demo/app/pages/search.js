@@ -6,6 +6,7 @@ import { options, star, swimmerLink } from './shared.js';
 
 export const EXAMPLES = [
   'Uncommitted women under 1:55 in the 200 free who dropped time this season',
+  'Swimmers who split faster than 29.5 in their second 50 of a 100 breaststroke',
   'Who fills our gaps? GPA 3.5 or higher',
   'Junior men under 48 in the 100 free',
   'Women who close hard in the 500 free',
@@ -26,7 +27,7 @@ export function resultsPage(store, state) {
       <p class="lead">This usually takes a few seconds.</p>
       <div class="bones">${Array.from({ length: 8 }, () => html`<i></i>`)}</div></section>`;
   }
-  const { filters: f, unread } = state;
+  const { filters: f, unread, corrected } = state;
   // Listing every swimmer would look like an answer when nothing was understood.
   if (isEmpty(f) && unread.length) {
     return html`<section class="band" role="alert"><h2>Touchpad could not turn that into a search</h2>
@@ -41,6 +42,7 @@ export function resultsPage(store, state) {
       <div class="found"><h2 role="status">${rows.length ? count(rows.length, 'swimmer') : 'No swimmers fit all of this'}</h2>
         ${rows.length > 1 && html`<label>Sort by <select id="sort" data-sort>${options(sorts, sort)}</select></label>`}</div>
       <div class="chips" aria-label="Filters in this search">${chips(f, store).map((chip, i) => html`<button data-chip="${i}" aria-label="Remove filter: ${chip.words}">${chip.words}<span aria-hidden="true">×</span></button>`)}</div>
+      ${corrected.length > 0 && html`<p class="note">Read ${corrected.map(([typed, readAs]) => `“${typed}” as “${readAs}”`).join(', ')}.</p>`}
       ${unread.length > 0 && html`<p class="warn" role="alert"><b>Not used in this search:</b> ${unread.join(', ')}. ${state.readBy === 'claude' ? 'The data has nothing to match this.' : 'Try saying it another way.'}</p>`}
       ${missing.length > 0 && html`<p class="warn" role="alert">The sample data has no swimmers from ${missing.join(', ')}. It covers ${Object.keys(store.regions).join(', ')}.</p>`}
       ${rows.length ? table(store, shown, since) : html`<p class="lead">Remove a filter above to widen the search.</p>`}
@@ -73,6 +75,9 @@ function table(store, rows, since) {
 function timeCell(store, line, want, since, named) {
   const { split, best } = line;
   const event = named && html`<span class="event">${eventName(line.event)}</span>`;
-  if (split) return html`<b>${clock(split.time)}</b> <span>${split.name}</span>${event}<small>in a ${clock(split.swim.time)} on ${day(split.swim.date)}</small>`;
+  if (split) {
+    return html`${split.parts.map((part) => html`<b>${clock(part.time)}</b> <span>${part.name}</span> `)}${event}
+      <small>in a ${clock(split.swim.time)} on ${day(split.swim.date)}</small>`;
+  }
   return html`<b>${clock(best.time)}</b> ${event}<small>${reason(store, line, want, since)}</small>`;
 }
