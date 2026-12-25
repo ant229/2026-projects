@@ -35,7 +35,7 @@ Tests need Node 22 or newer, and the data: `npm test`.
 | `app/data.js` | Loads the data and works out best times, drops, pacing and points |
 | `app/filters.js` | The search |
 | `app/reader.js`, `app/claude.js` | The two question readers |
-| `app/race.js`, `app/charts.js` | The pool picture and the charts |
+| `app/charts.js` | The charts |
 | `app/pages/` | The pages |
 
 ## What differs from the main app

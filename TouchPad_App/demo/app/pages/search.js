@@ -1,61 +1,78 @@
-import { chips, reason, search, singleEvent, SORT_TEXT } from '../filters.js';
+import { chips, isEmpty, reason, search, SORT_TEXT } from '../filters.js';
 import { scoreOf } from '../data.js';
-import { clock, count, eventName, html } from '../format.js';
-import { race, raceEvent } from '../race.js';
+import { clock, count, day, eventName, html } from '../format.js';
 import { recent } from '../saved.js';
-import { star, swimmerLink } from './shared.js';
+import { options, star, swimmerLink } from './shared.js';
 
 export const EXAMPLES = [
   'Uncommitted women under 1:55 in the 200 free who dropped time this season',
   'Who fills our gaps? GPA 3.5 or higher',
-  'Junior men under 48 in the 100 free and 1:45 in the 200 free',
+  'Junior men under 48 in the 100 free',
   'Women who close hard in the 500 free',
-  'Biggest time drops in the 100 fly this season, class of 2029',
-  'Texas or Florida sprinters under 22 in the 50 free, at least 6\'0"',
+  'Biggest time drops in the 100 fly, class of 2029',
 ];
+const PAGE = 25;
+const SORT_NAMES = { time: 'Fastest', drop: 'Biggest time drop', score: 'Recruit score', gpa: 'GPA', finish: 'Strongest finish' };
 
 export function askPanel(state) {
-  const past = recent.filter((q) => !EXAMPLES.includes(q) && q !== state.question).slice(0, 2);
-  return html`<div class="ideas">${[...past, ...EXAMPLES.filter((q) => q !== state.question)].slice(0, 5)
+  const past = recent.filter((q) => !EXAMPLES.includes(q) && q !== state.question).slice(0, 1);
+  return html`<div class="ideas"><span>Try</span>${[...past, ...EXAMPLES.filter((q) => q !== state.question)].slice(0, 3)
     .map((q) => html`<button data-ask="${q}">${q}</button>`)}</div>`;
 }
-
-const READ_BY = {
-  claude: 'Claude read this question.',
-  rules: 'The built-in reader understood every word, so Claude was not needed.',
-  fallback: 'The built-in reader handled this question, without Claude.',
-};
 
 export function resultsPage(store, state) {
   if (state.reading) {
     return html`<section class="band" role="status"><h2>Claude is reading your question</h2>
-      <p class="lead">The built-in reader did not know every word. This usually takes a few seconds.</p>
+      <p class="lead">This usually takes a few seconds.</p>
       <div class="bones">${Array.from({ length: 8 }, () => html`<i></i>`)}</div></section>`;
   }
   const { filters: f, unread } = state;
+  // Listing every swimmer would look like an answer when nothing was understood.
+  if (isEmpty(f) && unread.length) {
+    return html`<section class="band" role="alert"><h2>Touchpad could not turn that into a search</h2>
+      <p class="lead">It did not understand: ${unread.join(', ')}. Name an event, a time, a class year, a state or a GPA, or pick one of the examples above.</p></section>`;
+  }
   const { rows, sort, since } = search(store, f);
-  const shown = rows.slice(0, state.shown ?? f.limit ?? 10);
-  const event = rows.length ? raceEvent(store, rows, singleEvent(f)) : null;
+  const shown = rows.slice(0, state.shown ?? f.limit ?? PAGE);
   const missing = f.states.filter((code) => !store.regions[code]);
-  return html`${event && race(store, rows, event)}
-    <section class="band results">
-      <div class="found"><h2 role="status">${rows.length ? `${count(rows.length, 'swimmer')} ${rows.length === 1 ? 'fits' : 'fit'}` : 'No swimmers fit all of this'}</h2>
-        <p>${rows.length > 1 ? `${SORT_TEXT[sort][0].toUpperCase()}${SORT_TEXT[sort].slice(1)}. ` : ''}${READ_BY[state.readBy]}</p></div>
-      ${unread.length > 0 && html`<p class="warn" role="alert"><b>Not used in this search:</b> ${unread.join(', ')}. ${state.readBy === 'fallback' ? 'Try saying it another way.' : 'The data has nothing to match this.'}</p>`}
-      ${missing.length > 0 && html`<p class="warn" role="alert">The sample data has no swimmers from ${missing.join(', ')}. It covers ${Object.keys(store.regions).join(', ')}.</p>`}
+  const sorts = Object.entries(SORT_NAMES).filter(([key]) => key !== 'finish' || sort === 'finish');
+  if (!sorts.some(([key]) => key === sort)) sorts.unshift([sort, SORT_TEXT[sort][0].toUpperCase() + SORT_TEXT[sort].slice(1)]);
+  return html`<section class="band results">
+      <div class="found"><h2 role="status">${rows.length ? count(rows.length, 'swimmer') : 'No swimmers fit all of this'}</h2>
+        ${rows.length > 1 && html`<label>Sort by <select id="sort" data-sort>${options(sorts, sort)}</select></label>`}</div>
       <div class="chips" aria-label="Filters in this search">${chips(f, store).map((chip, i) => html`<button data-chip="${i}" aria-label="Remove filter: ${chip.words}">${chip.words}<span aria-hidden="true">×</span></button>`)}</div>
+      ${unread.length > 0 && html`<p class="warn" role="alert"><b>Not used in this search:</b> ${unread.join(', ')}. ${state.readBy === 'claude' ? 'The data has nothing to match this.' : 'Try saying it another way.'}</p>`}
+      ${missing.length > 0 && html`<p class="warn" role="alert">The sample data has no swimmers from ${missing.join(', ')}. It covers ${Object.keys(store.regions).join(', ')}.</p>`}
       ${rows.length ? table(store, shown, since) : html`<p class="lead">Remove a filter above to widen the search.</p>`}
-      ${rows.length > shown.length && html`<button class="button quiet" data-more="${shown.length + 15}">Show ${Math.min(15, rows.length - shown.length)} more</button>`}
+      ${rows.length > shown.length && html`<button class="button quiet" data-more="${shown.length + PAGE}">Show ${Math.min(PAGE, rows.length - shown.length)} more</button>`}
     </section>`;
 }
 
+/** One column per requirement, headed by its event when every row answers it with the same one. */
+function timeColumns(rows) {
+  return rows[0].matches.map((_, i) => {
+    const events = new Set(rows.map((r) => r.matches[i].event));
+    return events.size === 1 ? eventName([...events][0]) : null;
+  });
+}
+
 function table(store, rows, since) {
-  return html`<table class="cards"><thead><tr><th><span class="sr">Shortlist</span></th><th>Swimmer</th><th>Why they fit</th><th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th></tr></thead><tbody>
+  const columns = timeColumns(rows);
+  const mixed = columns.length > 1 ? 'Event' : 'Best matching event';
+  return html`<table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
     ${rows.map(({ swimmer: s, matches, wants }) => html`<tr>
-      <td class="pin">${star(s)}</td>
-      <td class="who">${swimmerLink(s)}<small>${s.grad}, ${s.state}. ${store.teamById.get(s.club).name}</small></td>
-      <td class="why">${matches.map((line, i) => html`<div><b>${clock(line.best.time)}</b><span>${eventName(line.event)}<small>${reason(store, line, wants[i], since)}</small></span></div>`)}</td>
+      <td class="who">${swimmerLink(s)}<small>${s.grad}, ${s.state}, ${store.teamById.get(s.club).name}</small></td>
+      ${matches.map((line, i) => html`<td class="time" data-l="${eventName(line.event)}">${timeCell(store, line, wants[i], since, !columns[i])}</td>`)}
       <td class="n" data-l="Score">${scoreOf(store, s)}</td><td class="n" data-l="GPA">${s.gpa.toFixed(2)}</td>
-      <td class="status">${s.commit ? `Committed to ${s.commit}` : 'Uncommitted'}</td></tr>`)}
+      <td class="status">${s.commit ? `Committed to ${s.commit}` : 'Uncommitted'}</td>
+      <td class="pin">${star(s)}</td></tr>`)}
   </tbody></table>`;
+}
+
+/** The time that answers the question: the split when one was asked for, otherwise the best time. */
+function timeCell(store, line, want, since, named) {
+  const { split, best } = line;
+  const event = named && html`<span class="event">${eventName(line.event)}</span>`;
+  if (split) return html`<b>${clock(split.time)}</b> <span>${split.name}</span>${event}<small>in a ${clock(split.swim.time)} on ${day(split.swim.date)}</small>`;
+  return html`<b>${clock(best.time)}</b> ${event}<small>${reason(store, line, want, since)}</small>`;
 }

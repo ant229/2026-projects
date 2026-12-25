@@ -145,7 +145,10 @@ async function copyShortlist(button) {
   }
 }
 function onChange({ target }) {
-  if (target.dataset.view) {
+  if ('sort' in target.dataset) {
+    ask.filters = { ...ask.filters, sort: target.value };
+    show();
+  } else if (target.dataset.view) {
     view[target.dataset.view] = target.value;
     if (target.dataset.view === 'event') delete view.swim;
     show();
