@@ -25,7 +25,8 @@ function cleanSplit(split, events) {
     size: oneOf(split?.size, ['half', 'im leg']) ?? number(split?.size, 50, 1000),
     under: number(split?.under, 1000, 200000), atLeast: number(split?.atLeast, 1000, 200000),
   };
-  return out.which && out.size && events.some((e) => lapsOf(e, out)) ? out : null;
+  const whole = [out.which, out.size].every((v) => typeof v === 'string' || Number.isInteger(v));
+  return whole && events.some((e) => lapsOf(e, out)) ? out : null;
 }
 
 function cleanWant(want, store, nested = false) {
