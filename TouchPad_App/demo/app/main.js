@@ -1,0 +1,193 @@
+import { askClaude } from './claude.js';
+import { loadStore, lineOf } from './data.js';
+import { chips, clean } from './filters.js';
+import { eventName, fullName, html } from './format.js';
+import { readQuestion } from './reader.js';
+import { remember, shortlist, toggleStar } from './saved.js';
+import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
+import { comparePage, drawVersus, programPage, shortlistPage, shortlistText } from './pages/program.js';
+import { askPanel, EXAMPLES, resultsPage } from './pages/search.js';
+import { drawProgress, swimmerPage } from './pages/swimmer.js';
+
+const $ = (id) => document.getElementById(id);
+const page = $('page');
+const box = $('question');
+
+let store;
+let view = {}; // the choices made on the current page, such as which event is selected
+const views = new Map(); // so Back returns to a page as it was left
+const ask = { question: EXAMPLES[0], filters: null, unread: [], corrected: [], readBy: 'rules', reading: false, shown: null, turn: 0 };
+
+// ---------- asking ----------
+
+let samplePromise = null;
+const getSample = () => {
+  samplePromise ??= Promise.resolve(globalThis.claude?.use?.('sample') ?? null).catch(() => null);
+  // The host can take a minute to say Claude is unavailable, so do not wait that long.
+  return Promise.race([samplePromise, new Promise((done) => { setTimeout(done, 4000, null); })]);
+};
+
+async function askQuestion(question, { save = true } = {}) {
+  const words = question.trim().slice(0, 300);
+  if (!words) { box.focus(); return; }
+  const turn = ++ask.turn;
+  const previous = ask.filters;
+  const read = readQuestion(words, store, previous);
+  if (save) remember(words);
+  if (read.open) { location.hash = read.open; return; }
+  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false });
+  box.value = words;
+  const useRules = (readBy) => Object.assign(ask, { filters: clean(read.filters, store), unread: read.unread, readBy, reading: false });
+
+  if (!read.unread.length) useRules('rules');
+  else {
+    ask.reading = true;
+    showSearch();
+    let answer = null;
+    try {
+      const sample = await getSample();
+      if (sample) answer = await askClaude(sample, words, store, previous);
+    } catch (error) {
+      console.warn('Claude could not read the question, so the built-in reader was used.', error?.code ?? error?.message);
+    }
+    if (turn !== ask.turn) return; // a newer question replaced this one
+    if (answer) Object.assign(ask, { ...answer, readBy: 'claude', reading: false });
+    else useRules('fallback');
+  }
+  showSearch();
+}
+
+function showSearch() {
+  if (location.hash && location.hash !== '#search') location.hash = 'search';
+  else show();
+}
+
+// ---------- pages ----------
+
+function route() {
+  const name = decodeURIComponent(location.hash.slice(1)) || 'search';
+  const [kind, ...rest] = name.split('-');
+  const id = Number(rest[0]);
+  if (kind === 'swimmer' && store.swimmerById.has(id)) {
+    const s = store.swimmerById.get(id);
+    return { title: fullName(s), body: () => swimmerPage(store, s, view), draw: () => drawProgress(store, $('progress'), lineOf(store, s, view.event)) };
+  }
+  if (kind === 'team' && store.teamById.has(id)) return { title: store.teamById.get(id).name, body: () => teamPage(store, store.teamById.get(id), view) };
+  if (kind === 'meet' && store.meetById.has(id)) return { title: store.meetById.get(id).name, body: () => meetPage(store, store.meetById.get(id), view) };
+  if (kind === 'event') {
+    const event = store.events.find((e) => name.startsWith(`event-${e.toLowerCase()}-`));
+    const gender = name.endsWith('-m') ? 'M' : 'F';
+    if (event) return { title: eventName(event), nav: 'browse', event, gender, body: () => eventPage(store, event, gender, view), draw: () => drawGrades(store, $('grades'), event, gender) };
+  }
+  if (kind === 'compare') {
+    const swimmers = rest.slice(0, 3).map((x) => store.swimmerById.get(Number(x))).filter(Boolean);
+    if (swimmers.length > 1) return { title: 'Compare', nav: 'shortlist', body: () => comparePage(store, swimmers, view), draw: () => view.event && drawVersus(store, $('versus'), swimmers, view.event) };
+  }
+  if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
+  if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
+  if (kind === 'shortlist') return { title: 'Shortlist', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
+  return { title: 'Touchpad', nav: 'search', search: true, body: () => resultsPage(store, ask) };
+}
+
+let current = null;
+function show() {
+  const hash = location.hash || '#search';
+  const moved = hash !== current;
+  if (moved) {
+    view = views.get(hash) ?? {};
+    views.set(hash, view);
+  }
+  const at = route();
+  const focused = document.activeElement?.id;
+  page.innerHTML = at.search ? at.body() : html`<div class="band page">${at.body()}</div>`;
+  $('ideas').innerHTML = askPanel(ask);
+  document.body.dataset.page = at.search ? 'search' : 'inner';
+  $('starred').textContent = shortlist.size || '';
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  at.draw?.();
+  if (moved && current !== null) {
+    scrollTo(0, 0);
+    page.focus({ preventScroll: true });
+  } else if (focused && focused !== 'page') $(focused)?.focus({ preventScroll: true });
+  current = hash;
+}
+
+// ---------- clicks and choices ----------
+
+function onClick(event) {
+  const at = event.target.closest('[data-ask],[data-chip],[data-star],[data-set],[data-more],#copy-shortlist');
+  if (!at) return;
+  const { ask: question, chip, star, set, value, more, scroll } = at.dataset;
+  if (question) { event.preventDefault(); ask.filters = null; askQuestion(question); } else if (chip) {
+    ask.filters = chips(ask.filters, store)[chip].without;
+    // The warnings were about the question as typed, which this search no longer is.
+    Object.assign(ask, { unread: [], corrected: [], shown: null });
+    show();
+  } else if (star) {
+    toggleStar(Number(star));
+    show();
+    document.querySelector(`[data-star="${star}"]`)?.focus({ preventScroll: true });
+  } else if (more) { ask.shown = Number(more); show(); } else if (set) {
+    view[set] = set === 'swim' ? Number(value) : value;
+    if (set === 'event') delete view.swim;
+    show();
+    $(scroll ?? (set === 'event' ? 'progress' : ''))?.scrollIntoView({ block: scroll ? 'start' : 'center' });
+  } else copyShortlist(at);
+}
+async function copyShortlist(button) {
+  try {
+    await navigator.clipboard.writeText(shortlistText(store, [...shortlist]));
+    button.textContent = 'Copied. Paste it into a spreadsheet';
+  } catch {
+    button.textContent = 'Your browser blocked copying';
+  }
+}
+function onChange({ target }) {
+  if ('sort' in target.dataset) {
+    ask.filters = { ...ask.filters, sort: target.value };
+    show();
+  } else if (target.dataset.view) {
+    view[target.dataset.view] = target.value;
+    if (target.dataset.view === 'event') delete view.swim;
+    show();
+  } else if (target.dataset.go) {
+    location.hash = `event-${$('event-pick').value.toLowerCase()}-${$('event-gender').value.toLowerCase()}`;
+  } else if (target.dataset.pick) {
+    const picked = new Set((view.picked ?? '').split('-').filter(Boolean));
+    if (target.checked) picked.add(target.dataset.pick); else picked.delete(target.dataset.pick);
+    view.picked = [...picked].join('-');
+    show();
+  }
+}
+
+// ---------- start ----------
+
+async function start(kept) {
+  try {
+    store = await loadStore((bytes) => { $('loaded').textContent = `Loading sample meets: ${(bytes / 1e6).toFixed(1)} MB`; });
+  } catch (error) {
+    page.innerHTML = html`<section class="band" role="alert"><h2>The sample data did not load</h2><p class="lead">${error.message}. Check your connection, then reload the page.</p></section>`;
+    return;
+  }
+  $('ask').addEventListener('submit', (event) => { event.preventDefault(); askQuestion(box.value); });
+  box.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); askQuestion(box.value); }
+  });
+  document.addEventListener('click', onClick);
+  page.addEventListener('change', onChange);
+  addEventListener('hashchange', show);
+  if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
+  else {
+    const first = readQuestion(ask.question, store);
+    Object.assign(ask, { filters: clean(first.filters, store), unread: first.unread, corrected: first.corrected });
+  }
+  box.value = kept?.typed ?? ask.question;
+  show();
+}
+
+const hot = globalThis.claude?.hot;
+hot?.snapshot?.(() => ({ question: ask.question, filters: ask.filters, unread: ask.unread, corrected: ask.corrected, readBy: ask.readBy, typed: box.value }));
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? null);
