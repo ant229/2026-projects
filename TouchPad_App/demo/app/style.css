@@ -72,6 +72,8 @@ nav b:not(:empty) { background: var(--black); color: var(--pad); border-radius: 
 .results > .note { margin: -8px 0 16px; font-size: 15px; }
 .chips span { margin-left: 10px; font-size: 19px; line-height: 1; }
 .person { font-weight: 600; }
+/* Many requirements can outgrow a narrow screen, so the list scrolls instead of the page. */
+.fit { position: relative; overflow-x: auto; margin-right: -10px; padding-right: 10px; }
 .list td { padding-block: 12px; }
 .list tbody tr:hover { background: var(--panel); }
 .list .person { font-size: 19px; text-decoration: none; }
@@ -228,6 +230,8 @@ footer p { max-width: 80ch; }
   .field button { min-height: 50px; }
   #ask h1 { font-size: 32px; margin: 10px 0 12px; }
   .found label { font-size: 0; }
+  .found h2 { flex: none; }
+  .found select { padding-right: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
 @media (max-width: 360px) {

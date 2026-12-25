@@ -123,7 +123,8 @@ function onClick(event) {
   const { ask: question, chip, star, set, value, more, scroll } = at.dataset;
   if (question) { event.preventDefault(); ask.filters = null; askQuestion(question); } else if (chip) {
     ask.filters = chips(ask.filters, store)[chip].without;
-    ask.shown = null;
+    // The warnings were about the question as typed, which this search no longer is.
+    Object.assign(ask, { unread: [], corrected: [], shown: null });
     show();
   } else if (star) {
     toggleStar(Number(star));

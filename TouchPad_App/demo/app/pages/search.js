@@ -1,4 +1,4 @@
-import { chips, isEmpty, reason, search, SORT_TEXT } from '../filters.js';
+import { chips, isEmpty, reason, search } from '../filters.js';
 import { scoreOf } from '../data.js';
 import { clock, count, day, eventName, html } from '../format.js';
 import { recent } from '../saved.js';
@@ -13,12 +13,31 @@ export const EXAMPLES = [
   'Biggest time drops in the 100 fly, class of 2029',
 ];
 const PAGE = 25;
-const SORT_NAMES = { time: 'Fastest', drop: 'Biggest time drop', score: 'Recruit score', gpa: 'GPA', finish: 'Strongest finish' };
+const SORT_NAMES = { time: 'Fastest', points: 'Strongest times', similar: 'Closest match', finish: 'Strongest finish', drop: 'Biggest drop', score: 'Recruit score', gpa: 'GPA' };
 
 export function askPanel(state) {
   const past = recent.filter((q) => !EXAMPLES.includes(q) && q !== state.question).slice(0, 1);
   return html`<div class="ideas"><span>Try</span>${[...past, ...EXAMPLES.filter((q) => q !== state.question)].slice(0, 3)
     .map((q) => html`<button data-ask="${q}">${q}</button>`)}</div>`;
+}
+
+/**
+ * Search, and list the ways its results can be sorted as [value, name].
+ * Clock times only compare within one event, so mixed results are ranked by points instead.
+ */
+export function sortedSearch(store, f) {
+  let found = search(store, f);
+  const events = new Set(found.rows.map((r) => r.matches[0]?.event));
+  const oneEvent = events.size === 1;
+  if (found.sort === 'time' && !oneEvent) found = search(store, { ...f, sort: 'points' });
+  const several = found.rows[0]?.matches.length > 1;
+  const offered = {
+    time: oneEvent, points: !oneEvent || several, similar: Boolean(f.similarTo),
+    finish: found.sort === 'finish' || f.wants.some((w) => w.finish), drop: true, score: true, gpa: true,
+  };
+  const sorts = Object.entries(SORT_NAMES).filter(([key]) => offered[key] || key === found.sort)
+    .map(([key, name]) => [key, key === 'time' && several ? `Fastest ${eventName([...events][0])}` : name]);
+  return { ...found, sorts };
 }
 
 export function resultsPage(store, state) {
@@ -33,11 +52,9 @@ export function resultsPage(store, state) {
     return html`<section class="band" role="alert"><h2>Touchpad could not turn that into a search</h2>
       <p class="lead">It did not understand: ${unread.join(', ')}. Name an event, a time, a class year, a state or a GPA, or pick one of the examples above.</p></section>`;
   }
-  const { rows, sort, since } = search(store, f);
+  const { rows, sort, since, sorts } = sortedSearch(store, f);
   const shown = rows.slice(0, state.shown ?? f.limit ?? PAGE);
   const missing = f.states.filter((code) => !store.regions[code]);
-  const sorts = Object.entries(SORT_NAMES).filter(([key]) => key !== 'finish' || sort === 'finish');
-  if (!sorts.some(([key]) => key === sort)) sorts.unshift([sort, SORT_TEXT[sort][0].toUpperCase() + SORT_TEXT[sort].slice(1)]);
   return html`<section class="band results">
       <div class="found"><h2 role="status">${rows.length ? count(rows.length, 'swimmer') : 'No swimmers fit all of this'}</h2>
         ${rows.length > 1 && html`<label>Sort by <select id="sort" data-sort>${options(sorts, sort)}</select></label>`}</div>
@@ -61,14 +78,14 @@ function timeColumns(rows) {
 function table(store, rows, since) {
   const columns = timeColumns(rows);
   const mixed = columns.length > 1 ? 'Event' : 'Best matching event';
-  return html`<table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
+  return html`<div class="fit"><table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
     ${rows.map(({ swimmer: s, matches, wants }) => html`<tr>
       <td class="who">${swimmerLink(s)}<small>${s.grad}, ${s.state}, ${store.teamById.get(s.club).name}</small></td>
       ${matches.map((line, i) => html`<td class="time" data-l="${eventName(line.event)}">${timeCell(store, line, wants[i], since, !columns[i])}</td>`)}
       <td class="n" data-l="Score">${scoreOf(store, s)}</td><td class="n" data-l="GPA">${s.gpa.toFixed(2)}</td>
       <td class="status">${s.commit ? `Committed to ${s.commit}` : 'Uncommitted'}</td>
       <td class="pin">${star(s)}</td></tr>`)}
-  </tbody></table>`;
+  </tbody></table></div>`;
 }
 
 /** The time that answers the question: the split when one was asked for, otherwise the best time. */
