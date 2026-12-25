@@ -132,7 +132,7 @@ export function halves(swim) {
 }
 
 export const lineOf = (store, swimmer, event) =>
-  (event.includes('-leg-') ? store.legs : store.lines).get(swimmer.id)?.get(event) ?? null;
+  (event?.includes('-leg-') ? store.legs : store.lines).get(swimmer.id)?.get(event) ?? null;
 export const linesOf = (store, swimmer) =>
   [...(store.lines.get(swimmer.id)?.values() ?? [])].sort((a, b) => b.points - a.points);
 export const scoreOf = (store, swimmer) => store.scores.get(swimmer.id) ?? 0;

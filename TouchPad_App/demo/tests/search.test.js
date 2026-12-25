@@ -249,6 +249,7 @@ test("Claude's answer is checked before it is used", async () => {
 test('sample data hangs together', () => {
   assert.equal(readClock('1:44.52'), 10452);
   assert.equal(clock(10405), '1:44.05');
+  assert.equal(lineOf(store, store.swimmers[0], undefined), null); // a swimmer page opened with no event picked
   for (const swims of store.swimsOf.values()) for (const swim of swims) {
     if (swim.splits.length) assert.equal(swim.splits.reduce((a, b) => a + b, 0), swim.time);
     assert.ok(swim.date <= store.asOf);
