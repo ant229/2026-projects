@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "rate_limited",
+    "message": "Too many searches at once. Wait a minute, then try again."
+  }
+}

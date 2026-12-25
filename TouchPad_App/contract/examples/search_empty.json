@@ -1,0 +1,20 @@
+{
+  "status": "answered",
+  "question": "Anyone under 1:40?",
+  "interpretation": "Faster than 1:40.00, fastest first",
+  "filters": {
+    "swimmer_name": null,
+    "team": null,
+    "grad_year_min": null,
+    "grad_year_max": null,
+    "time_under": 100.0,
+    "time_at_least": null,
+    "date_from": null,
+    "date_to": null,
+    "sort": "fastest",
+    "limit": 10
+  },
+  "total": 0,
+  "results": [],
+  "data_source": "sample"
+}

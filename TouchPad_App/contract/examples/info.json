@@ -1,0 +1,14 @@
+{
+  "scope": "Men's 200 breaststroke, short course yards, Virginia",
+  "data_source": "sample",
+  "swimmer_count": 64,
+  "first_swim_date": "2021-02-20",
+  "last_swim_date": "2026-12-13",
+  "loaded_at": "2026-12-24T17:00:00Z",
+  "example_questions": [
+    "Fastest 200 breaststrokers in Virginia graduating in 2027",
+    "How many swimmers have gone under 2:00?",
+    "Fastest Old Dominion Otters",
+    "Biggest time drops for the class of 2028"
+  ]
+}

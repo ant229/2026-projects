@@ -1,0 +1,213 @@
+{
+  "status": "answered",
+  "question": "Biggest time drops for the class of 2028",
+  "interpretation": "Class of 2028, biggest time drop first",
+  "filters": {
+    "swimmer_name": null,
+    "team": null,
+    "grad_year_min": 2028,
+    "grad_year_max": 2028,
+    "time_under": null,
+    "time_at_least": null,
+    "date_from": null,
+    "date_to": null,
+    "sort": "biggest_drop",
+    "limit": 10
+  },
+  "total": 8,
+  "results": [
+    {
+      "result_id": 600056,
+      "rank": 1,
+      "swimmer": {
+        "id": 700056,
+        "name": "Nico Falkenrath",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900005,
+        "name": "Old Dominion Otters"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 121.37,
+      "time_display": "2:01.37",
+      "drop_seconds": 4.53,
+      "points": 765.0
+    },
+    {
+      "result_id": 600019,
+      "rank": 2,
+      "swimmer": {
+        "id": 700019,
+        "name": "Desmond Lindqvist",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900004,
+        "name": "Rappahannock Rapids"
+      },
+      "meet": {
+        "id": 800020,
+        "name": "2025 Sample Spring Senior Meet",
+        "url": null
+      },
+      "swim_date": "2025-03-15",
+      "time_seconds": 127.36,
+      "time_display": "2:07.36",
+      "drop_seconds": 2.14,
+      "points": 662.0
+    },
+    {
+      "result_id": 600014,
+      "rank": 3,
+      "swimmer": {
+        "id": 700014,
+        "name": "Kenji Fennimore",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900003,
+        "name": "Piedmont Pikes"
+      },
+      "meet": {
+        "id": 800024,
+        "name": "2026 Sample Spring Senior Meet",
+        "url": null
+      },
+      "swim_date": "2026-03-14",
+      "time_seconds": 124.37,
+      "time_display": "2:04.37",
+      "drop_seconds": 1.81,
+      "points": 711.0
+    },
+    {
+      "result_id": 600039,
+      "rank": 4,
+      "swimmer": {
+        "id": 700039,
+        "name": "Desmond Marlowe",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900004,
+        "name": "Rappahannock Rapids"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-22",
+      "time_seconds": 126.76,
+      "time_display": "2:06.76",
+      "drop_seconds": 1.5,
+      "points": 671.0
+    },
+    {
+      "result_id": 600062,
+      "rank": 5,
+      "swimmer": {
+        "id": 700062,
+        "name": "Corin Vandermeer",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900004,
+        "name": "Rappahannock Rapids"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-20",
+      "time_seconds": 125.33,
+      "time_display": "2:05.33",
+      "drop_seconds": 0.77,
+      "points": 695.0
+    },
+    {
+      "result_id": 600057,
+      "rank": 6,
+      "swimmer": {
+        "id": 700057,
+        "name": "Pierce Falkenrath",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900005,
+        "name": "Old Dominion Otters"
+      },
+      "meet": {
+        "id": 800022,
+        "name": "2026 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2026-12-12",
+      "time_seconds": 121.37,
+      "time_display": "2:01.37",
+      "drop_seconds": 0.63,
+      "points": 765.0
+    },
+    {
+      "result_id": 600028,
+      "rank": 7,
+      "swimmer": {
+        "id": 700028,
+        "name": "Tobias Ravenel",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900005,
+        "name": "Old Dominion Otters"
+      },
+      "meet": {
+        "id": 800018,
+        "name": "2025 Sample Holiday Invitational",
+        "url": null
+      },
+      "swim_date": "2025-12-12",
+      "time_seconds": 133.19,
+      "time_display": "2:13.19",
+      "drop_seconds": 0.23,
+      "points": 579.0
+    },
+    {
+      "result_id": 600013,
+      "rank": 8,
+      "swimmer": {
+        "id": 700013,
+        "name": "Kenji Pemberwick",
+        "grad_year": 2028,
+        "url": null
+      },
+      "team": {
+        "id": 900003,
+        "name": "Piedmont Pikes"
+      },
+      "meet": {
+        "id": 800023,
+        "name": "2026 Sample Winter Championships",
+        "url": null
+      },
+      "swim_date": "2026-02-22",
+      "time_seconds": 133.83,
+      "time_display": "2:13.83",
+      "drop_seconds": 0.12,
+      "points": 571.0
+    }
+  ],
+  "data_source": "sample"
+}
