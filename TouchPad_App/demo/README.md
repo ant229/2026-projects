@@ -19,7 +19,8 @@ Tests need Node 22 or newer, and the data: `npm test`.
 
 ## How a question is answered
 
-1. `app/reader.js` reads the question with fixed rules. It also lists any words it did not understand.
+1. `app/reader.js` reads the question with fixed rules. It corrects clear misspellings first, such as
+   "breastroke". It also lists any words it did not understand.
    Nothing can be excluded yet, so a phrase with "not", "except" or a highest GPA is listed, never guessed at.
 2. If words were left over, and the page is open as a Claude artifact, `app/claude.js` asks Claude to
    fill in the same filters. Claude gets the question and the filter list, never any swimmer records.
@@ -31,17 +32,20 @@ Tests need Node 22 or newer, and the data: `npm test`.
 
 | File | What it does |
 | --- | --- |
-| `make_data.py` | Invents four seasons: 528 swimmers, 72 teams, 221 meets, about 57,000 swims with splits, and relays |
+| `make_data.py` | Invents four seasons: 528 swimmers, 72 teams, 221 meets, about 68,000 swims with splits, and relays |
 | `app/data.js` | Loads the data and works out best times, drops, pacing and points |
 | `app/filters.js` | The search |
 | `app/reader.js`, `app/claude.js` | The two question readers |
-| `app/race.js`, `app/charts.js` | The pool picture and the charts |
+| `app/charts.js` | The charts |
 | `app/pages/` | The pages |
 
 ## What differs from the main app
 
 The demo searches in the browser, not in PostgreSQL. `../db/schema.sql` and the API still cover only
 the men's 200 breaststroke. Moving these filters and events there is the next step for a real product.
+
+Splits are recorded every 50, so "first 25" cannot be searched. A question about a relay looks at each
+swimmer's own leg, and most legs have a rolling start.
 
 Points are 1000 × (reference time ÷ swim time)³, with reference times made up for the demo. They are
 not SwimCloud's Power Index or World Aquatics points. "Strong finish" means the second half slows less

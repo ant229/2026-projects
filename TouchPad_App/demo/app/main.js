@@ -16,7 +16,7 @@ const box = $('question');
 let store;
 let view = {}; // the choices made on the current page, such as which event is selected
 const views = new Map(); // so Back returns to a page as it was left
-const ask = { question: EXAMPLES[0], filters: null, unread: [], readBy: 'rules', reading: false, shown: null, turn: 0 };
+const ask = { question: EXAMPLES[0], filters: null, unread: [], corrected: [], readBy: 'rules', reading: false, shown: null, turn: 0 };
 
 // ---------- asking ----------
 
@@ -35,7 +35,7 @@ async function askQuestion(question, { save = true } = {}) {
   const read = readQuestion(words, store, previous);
   if (save) remember(words);
   if (read.open) { location.hash = read.open; return; }
-  Object.assign(ask, { question: words, shown: null, reading: false });
+  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false });
   box.value = words;
   const useRules = (readBy) => Object.assign(ask, { filters: clean(read.filters, store), unread: read.unread, readBy, reading: false });
 
@@ -123,7 +123,8 @@ function onClick(event) {
   const { ask: question, chip, star, set, value, more, scroll } = at.dataset;
   if (question) { event.preventDefault(); ask.filters = null; askQuestion(question); } else if (chip) {
     ask.filters = chips(ask.filters, store)[chip].without;
-    ask.shown = null;
+    // The warnings were about the question as typed, which this search no longer is.
+    Object.assign(ask, { unread: [], corrected: [], shown: null });
     show();
   } else if (star) {
     toggleStar(Number(star));
@@ -145,7 +146,10 @@ async function copyShortlist(button) {
   }
 }
 function onChange({ target }) {
-  if (target.dataset.view) {
+  if ('sort' in target.dataset) {
+    ask.filters = { ...ask.filters, sort: target.value };
+    show();
+  } else if (target.dataset.view) {
     view[target.dataset.view] = target.value;
     if (target.dataset.view === 'event') delete view.swim;
     show();
@@ -178,12 +182,12 @@ async function start(kept) {
   if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
   else {
     const first = readQuestion(ask.question, store);
-    Object.assign(ask, { filters: clean(first.filters, store), unread: first.unread });
+    Object.assign(ask, { filters: clean(first.filters, store), unread: first.unread, corrected: first.corrected });
   }
   box.value = kept?.typed ?? ask.question;
   show();
 }
 
 const hot = globalThis.claude?.hot;
-hot?.snapshot?.(() => ({ question: ask.question, filters: ask.filters, unread: ask.unread, readBy: ask.readBy, typed: box.value }));
+hot?.snapshot?.(() => ({ question: ask.question, filters: ask.filters, unread: ask.unread, corrected: ask.corrected, readBy: ask.readBy, typed: box.value }));
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? null);
