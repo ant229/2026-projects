@@ -27,6 +27,7 @@ REFERENCE = {
         "100-breast": (52.5, 59.5), "200-breast": (113.5, 128.5),
         "100-fly": (46.5, 52.0), "200-fly": (103.5, 115.0),
         "200-im": (104.5, 116.0), "400-im": (223, 247),
+        "50-back": (21.6, 24.2), "50-breast": (24.2, 27.4), "50-fly": (21.0, 23.6), "100-im": (48.5, 54.2),
     },
     "L": {
         "50-free": (22.6, 25.3), "100-free": (49.8, 54.8), "200-free": (109, 119),
@@ -41,6 +42,8 @@ RELAYS = {
     "200-medley-relay": ["back", "breast", "fly", "free"], "400-medley-relay": ["back", "breast", "fly", "free"],
     "200-free-relay": ["free"] * 4, "400-free-relay": ["free"] * 4, "800-free-relay": ["free"] * 4,
 }
+# Raced at club meets, but not at a college conference meet.
+NOT_AT_CONFERENCE = {"1000-free", "50-back", "50-breast", "50-fly", "100-im"}
 HIGH_SCHOOL_EVENTS = ["200-free", "200-im", "50-free", "100-fly", "100-free", "500-free", "100-back", "100-breast"]
 
 STATES = {
@@ -171,6 +174,8 @@ def split_weights(swimmer_private, event):
         legs = [0.214, 0.2545, 0.289, 0.2425]
         s = swimmer_private["stroke"]
         legs = [w * (1 + (s[k] - 0.04) * 0.45) for w, k in zip(legs, ["fly", "back", "breast", "free"])]
+        if count == 2:
+            return [legs[0] + legs[1], legs[2] + legs[3]]
         if count == 4:
             return legs
         return [w * half for i, w in enumerate(legs) for half in ((0.94, 1.06) if i == 0 else (1.0, 1.0))]
@@ -265,7 +270,7 @@ def pick_events(person, meet, day):
     index = public["g"] == "F"
     strength = {e: expected(public, private, e, meet["course"], day) / REFERENCE[meet["course"]][e][index] for e in pool}
     ordered = sorted(pool, key=strength.get)
-    count = {"high school": 2, "open": 4, "championship": 5, "national": 4}[meet["kind"]]
+    count = {"high school": 2, "open": 5, "championship": 6, "national": 5}[meet["kind"]]
     count = min(count, len(ordered))
     # Mostly best events, plus the odd one off the usual list.
     chosen = ordered[:count - 1] + [rng.choice(ordered[count - 1:count + 3])]
@@ -340,12 +345,7 @@ def run_relays(meet, entrants, relays):
                     continue
                 members, legs = [], []
                 for position, stroke in enumerate(RELAYS[event]):
-                    # Yards has no 50s of back, breast or fly, so those legs come from the 100.
-                    single = f"{leg}-{stroke}"
-                    scale = 1
-                    if single not in REFERENCE[meet["course"]]:
-                        single, scale = f"100-{stroke}", 0.463
-                    times = {p[0]["id"]: expected(*p, single, meet["course"], meet["start"]) * scale
+                    times = {p[0]["id"]: expected(*p, f"{leg}-{stroke}", meet["course"], meet["start"])
                              for p in squad if p[0]["id"] not in members}
                     who = min(times, key=times.get)
                     flying = 0 if position == 0 else -0.45
@@ -367,8 +367,8 @@ def make_program():
     cuts, roster = {"M": {}, "F": {}}, []
     for gender in "MF":
         for event, reference in REFERENCE["Y"].items():
-            if event == "1000-free":
-                continue  # not a championship event
+            if event in NOT_AT_CONFERENCE:
+                continue
             base = reference[gender == "F"]
             wobble = rng.uniform(-0.004, 0.004)
             cuts[gender][f"{event}-Y"] = [cs(base * (1 + gap + wobble)) for gap in (0.048, 0.072, 0.098)]
@@ -381,6 +381,8 @@ def make_program():
             level = rng.uniform(0.02, 0.10)
             times = {}
             for event, reference in REFERENCE["Y"].items():
+                if event in NOT_AT_CONFERENCE - {"1000-free"}:
+                    continue
                 distance, stroke = parts(event)
                 group = "distance" if stroke == "free" and distance >= 500 else stroke
                 if group == main or rng.random() < 0.12:

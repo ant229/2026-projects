@@ -17,7 +17,7 @@ export function buildStore(core, swimsCsv, relaysCsv) {
     ...core,
     swimmerById: byId(core.swimmers), teamById: byId(core.teams), meetById: byId(core.meets),
     swimsOf: new Map(), swimsAt: new Map(), relaysAt: new Map(), relaysOfTeam: new Map(), relaysOfSwimmer: new Map(),
-    swimCount: 0, events: [], lines: new Map(), scores: new Map(), cache: new Map(),
+    swimCount: 0, events: [], lines: new Map(), legEvents: [], legs: new Map(), scores: new Map(), cache: new Map(),
   };
   for (const course of ['Y', 'L']) for (const event of Object.keys(core.reference[course])) store.events.push(`${event}-${course}`);
 
@@ -50,7 +50,7 @@ const fastest = (swims) => swims.reduce((best, s) => (!best || s.time < best.tim
 function buildLines(store) {
   const seasonStart = `${seasonOf(store.asOf)}-09-01`;
   const yearAgo = `${Number(store.asOf.slice(0, 4)) - 1}${store.asOf.slice(4)}`;
-  for (const [id, swims] of store.swimsOf) {
+  const linesFrom = (swims) => {
     const events = new Map();
     for (const swim of swims) if (swim.place) push(events, swim.event, swim);
     const lines = new Map();
@@ -67,17 +67,53 @@ function buildLines(store) {
         fade: fade(list),
       });
     }
+    return lines;
+  };
+  // Relay legs are kept apart: most have a rolling start, so they are not comparable with races.
+  for (const [id, relays] of store.relaysOfSwimmer) store.legs.set(id, linesFrom(relays.map((r) => legSwim(store, id, r))));
+  store.legEvents = [...new Set([...store.legs.values()].flatMap((lines) => [...lines.keys()]))].sort();
+
+  for (const [id, swims] of store.swimsOf) {
+    const lines = linesFrom(swims);
     store.lines.set(id, lines);
-    const top = [...lines.values()].filter((l) => l.event.endsWith('Y')).sort((a, b) => b.points - a.points).slice(0, 3);
+    // Events no college meet offers, such as the 50 back, do not count toward the recruit score.
+    const counts = (event) => event === '1000-free-Y' || event in store.program.cuts.M;
+    const top = [...lines.values()].filter((l) => counts(l.event)).sort((a, b) => b.points - a.points).slice(0, 3);
     store.scores.set(id, top.length ? Math.round(top.reduce((sum, l) => sum + l.points, 0) / top.length) : 0);
   }
+}
+
+const MEDLEY = ['back', 'breast', 'fly', 'free'];
+/** One swimmer's part of a relay, shaped like a swim. */
+function legSwim(store, id, relay) {
+  const { distance, stroke, course } = parseEvent(relay.event);
+  const own = stroke.startsWith('medley') ? MEDLEY[relay.leg] : 'free';
+  return {
+    swimmer: store.swimmerById.get(id), meet: relay.meet, date: relay.meet.start, event: `${distance / 4}-${own}-leg-${course}`,
+    place: relay.place, time: relay.legs[relay.leg], splits: [], relay: relay.event, leg: relay.leg,
+  };
 }
 
 /** 1000 is the reference time for that event; the scale is cubed, like the points used in world swimming. */
 export function points(store, swim) {
   const { distance, stroke, course } = parseEvent(swim.event);
-  const reference = store.reference[course][`${distance}-${stroke}`][swim.swimmer.g === 'F' ? 1 : 0] * 100;
+  const reference = store.reference[course][`${distance}-${stroke.replace('-leg', '')}`][swim.swimmer.g === 'F' ? 1 : 0] * 100;
   return Math.round(1000 * (reference / swim.time) ** 3);
+}
+
+/** The laps a part covers, as [first, end) positions in a race's 50s, or null when the event has no such part. */
+export function lapsOf(event, { which, size }) {
+  const { distance, stroke } = parseEvent(event);
+  if (stroke.includes('leg')) return null;
+  const length = size === 'half' ? distance / 2 : size === 'im leg' ? (stroke === 'im' ? distance / 4 : 0) : size;
+  const start = which === 'last' ? distance - length : (which - 1) * length;
+  return length >= 50 && length < distance && length % 50 === 0 && start >= 0 && start + length <= distance
+    ? [start / 50, (start + length) / 50] : null;
+}
+/** Time for one part of a race, or null. */
+export function partTime(swim, part) {
+  const laps = swim.splits.length ? lapsOf(swim.event, part) : null;
+  return laps && swim.splits.slice(...laps).reduce((a, b) => a + b, 0);
 }
 
 /** How much slower the second half is than the first, as a share of the whole, over the last three swims. */
@@ -95,7 +131,8 @@ export function halves(swim) {
   return { front, back: swim.time - front, difference: swim.time - 2 * front };
 }
 
-export const lineOf = (store, swimmer, event) => store.lines.get(swimmer.id)?.get(event) ?? null;
+export const lineOf = (store, swimmer, event) =>
+  (event.includes('-leg-') ? store.legs : store.lines).get(swimmer.id)?.get(event) ?? null;
 export const linesOf = (store, swimmer) =>
   [...(store.lines.get(swimmer.id)?.values() ?? [])].sort((a, b) => b.points - a.points);
 export const scoreOf = (store, swimmer) => store.scores.get(swimmer.id) ?? 0;
@@ -119,7 +156,7 @@ export function finishRank(store, line) {
 /** Share of the same high school class this swimmer is faster than. */
 export function classRank(store, line) {
   const { g, grad } = line.best.swimmer;
-  const others = ranking(store, line.event, g).filter((l) => l !== line && l.best.swimmer.grad === grad);
+  const others = ranking(store, line.event, g).filter((l) => l.best !== line.best && l.best.swimmer.grad === grad);
   if (others.length < 8) return null;
   return Math.round((100 * others.filter((l) => l.best.time > line.best.time).length) / others.length);
 }

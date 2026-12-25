@@ -1,9 +1,9 @@
 // The checked search request. Both question readers fill this in; only this file searches.
 
 import {
-  classRank, finalFor, finishRank, lineOf, linesOf, scoreOf,
+  classRank, finalFor, finishRank, lapsOf, lineOf, linesOf, partTime, scoreOf,
 } from './data.js';
-import { clock, eventName, fullName, height, people, seconds } from './format.js';
+import { clock, day, eventName, fullName, height, people, seconds } from './format.js';
 
 const LIMITS = { min: 1, usual: 10, max: 50 };
 export const SORTS = ['time', 'drop', 'score', 'gpa', 'finish'];
@@ -17,8 +17,20 @@ const list = (value) => (Array.isArray(value) ? value : value === null || value 
 const number = (value, low, high) => (typeof value === 'number' && value >= low && value <= high ? value : null);
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 60) : null);
 
+const known = (store, event) => store.events.includes(event) || store.legEvents.includes(event);
+
+function cleanSplit(split, events) {
+  const out = {
+    which: split?.which === 'last' ? 'last' : number(split?.which, 1, 33),
+    size: oneOf(split?.size, ['half', 'im leg']) ?? number(split?.size, 50, 1000),
+    under: number(split?.under, 1000, 200000), atLeast: number(split?.atLeast, 1000, 200000),
+  };
+  return out.which && out.size && events.some((e) => lapsOf(e, out)) ? out : null;
+}
+
 function cleanWant(want, store, nested = false) {
-  const events = [...new Set(list(want?.events))].filter((e) => store.events.includes(e));
+  const events = [...new Set(list(want?.events))].filter((e) => known(store, e));
+  const splits = list(want?.splits).slice(0, 4).map((s) => cleanSplit(s, events));
   const out = {
     events,
     under: number(want?.under, 1000, 200000), atLeast: number(want?.atLeast, 1000, 200000),
@@ -28,16 +40,19 @@ function cleanWant(want, store, nested = false) {
       seconds: number(want.drop.seconds, 0.01, 200), percent: number(want.drop.percent, 0.1, 50),
     } : null,
     finish: oneOf(want?.finish, ['strong', 'fast start']),
+    splits: splits.filter(Boolean),
     or: nested ? [] : list(want?.or).slice(0, 5).map((w) => cleanWant(w, store, true)).filter(Boolean),
   };
-  // An event we don't have must not turn into "any event".
-  const unusable = !events.length && (list(want?.events).length > 0 || !(out.final || out.drop || out.finish));
+  // An event or split we don't have must not turn into a wider search.
+  const unusable = splits.includes(null) || (!events.length && (list(want?.events).length > 0 || !(out.final || out.drop || out.finish)));
   if (unusable) return out.or.length ? { ...out.or[0], or: out.or.slice(1) } : null;
   return out;
 }
-/** Requirements clean() leaves out, so the page can say so: events not in the data, and times with no event. */
+/** Requirements clean() leaves out, so the page can say so: events not in the data, splits an event doesn't have, and times with no event. */
 export const droppedWants = (raw, store) => list(raw?.wants).flatMap((w) => [w, ...list(w?.or)]).flatMap((w) => {
-  if (list(w?.events).length) return list(w.events).filter((e) => !store.events.includes(e)).map((e) => String(e).slice(0, 40));
+  const events = list(w?.events);
+  if (list(w?.splits).some((s) => !cleanSplit(s, events.filter((e) => known(store, e))))) return ['a split that event does not have'];
+  if (events.length) return events.filter((e) => !known(store, e)).map((e) => String(e).slice(0, 40));
   return (w?.under || w?.atLeast) && !cleanWant({ ...w, or: [] }, store) ? ['a time with no event'] : [];
 });
 
@@ -65,15 +80,29 @@ export function findTeams(store, name) {
   return exact.length ? exact : store.teams.filter((t) => matchesWords(t.name, name));
 }
 
+/** The line plus its best race that meets the time limits and every split limit at once, or null. */
+function withSplits(line, want) {
+  let found = null;
+  for (const swim of line.swims) {
+    if ((want.under && swim.time >= want.under) || (want.atLeast && swim.time < want.atLeast)) continue;
+    const parts = want.splits.map((split) => ({ name: partName(split), time: partTime(swim, split) }));
+    if (parts.some(({ time }, i) => !time || (want.splits[i].under && time >= want.splits[i].under)
+      || (want.splits[i].atLeast && time < want.splits[i].atLeast))) continue;
+    const time = parts.reduce((sum, p) => sum + p.time, 0);
+    if (!found || time < found.time) found = { swim, time, name: parts.map((p) => p.name).join(' and '), parts };
+  }
+  return found && { ...line, split: found };
+}
+
 /** Every line that satisfies one want, leaving its alternatives aside. */
 function matching(store, swimmer, want) {
   const lines = want.events.length
     ? want.events.map((e) => lineOf(store, swimmer, e)).filter(Boolean)
     : linesOf(store, swimmer);
-  return lines.filter((line) => {
+  const timed = want.splits?.length ? lines.map((line) => withSplits(line, want)).filter(Boolean)
+    : lines.filter(({ best }) => !(want.under && best.time >= want.under) && !(want.atLeast && best.time < want.atLeast));
+  return timed.filter((line) => {
     const { best } = line;
-    if (want.under && best.time >= want.under) return false;
-    if (want.atLeast && best.time < want.atLeast) return false;
     if (want.final) {
       const final = finalFor(store, line.event, swimmer.g, best.time);
       if (!final || final > want.final) return false;
@@ -140,8 +169,9 @@ export function search(store, f) {
   }
   const since = f.wants.find((w) => w.drop)?.drop.since ?? 'season';
   const average = (row, value) => row.matches.reduce((sum, l) => sum + value(l), 0) / Math.max(1, row.matches.length);
+  const timeOf = (row) => row.matches[0].split?.time ?? row.matches[0].best.time;
   const by = {
-    time: (a, b) => a.matches[0].best.time - b.matches[0].best.time,
+    time: (a, b) => timeOf(a) - timeOf(b),
     drop: (a, b) => Math.max(...b.matches.map((l) => dropPercent(l, since))) - Math.max(...a.matches.map((l) => dropPercent(l, since))),
     score: (a, b) => scoreOf(store, b.swimmer) - scoreOf(store, a.swimmer),
     points: (a, b) => average(b, (l) => l.points) - average(a, (l) => l.points),
@@ -178,11 +208,24 @@ const eventList = (events) => {
   const course = events.every((e) => e.endsWith('L')) ? ' LCM' : '';
   return events.map((e) => eventName(e, !course)).join(' or ') + course;
 };
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+/** "second 50", "last 100", "first half" or "breast leg" */
+export function partName({ which, size }) {
+  if (size === 'im leg') return `${['fly', 'back', 'breast', 'free'][which - 1] ?? 'free'} leg`;
+  const place = which === 'last' ? 'last' : ORDINALS[which - 1] ?? `number ${which}`;
+  return `${place} ${size}`;
+}
+function limitText({ under, atLeast }) {
+  // "1:45 or faster" is stored as under 1:45.01.
+  const fast = under && (under % 10 === 1 ? `${clock(under - 1)} or faster` : `under ${clock(under)}`);
+  if (atLeast && under) return `from ${clock(atLeast)} to ${fast}`;
+  if (under) return fast;
+  return atLeast ? `${clock(atLeast)} or slower` : null;
+}
 export function describeWant(want) {
   const pieces = [eventList(want.events)];
-  if (want.atLeast && want.under) pieces.push(`from ${clock(want.atLeast)} to under ${clock(want.under)}`);
-  else if (want.under) pieces.push(`under ${clock(want.under)}`);
-  else if (want.atLeast) pieces.push(`${clock(want.atLeast)} or slower`);
+  if (limitText(want)) pieces.push(limitText(want));
+  for (const split of want.splits) pieces.push([partName(split), limitText(split)].filter(Boolean).join(' '));
   if (want.final) pieces.push(want.final === 'C' ? 'scores at our conference meet' : `makes our conference ${want.final} final`);
   if (want.drop) {
     const size = want.drop.seconds ? ` at least ${seconds(want.drop.seconds * 100)} s` : want.drop.percent ? ` at least ${want.drop.percent}%` : ' time';
@@ -218,6 +261,11 @@ export function chips(f, store) {
 
 /** The short reason under each time in the results. */
 export function reason(store, line, want, since) {
+  if (line.split) {
+    const { swim, parts } = line.split;
+    return `${parts.map((p) => `${clock(p.time)} ${p.name}`).join(', ')} in a ${clock(swim.time)} on ${day(swim.date)}`;
+  }
+  if (line.best.relay) return `${line.best.leg ? 'rolling start' : 'led off'}, ${eventName(line.best.relay)}`;
   const notes = [];
   if (line.drop[since] > 0) notes.push(`dropped ${seconds(line.drop[since])} s ${SINCE_TEXT[since]}`);
   if (want?.finish) {

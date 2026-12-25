@@ -55,7 +55,7 @@ export function parseEvent(id) {
 /** "200-free-Y" -> "200 free" and "200-free-L" -> "200 free LCM" */
 export function eventName(id, showCourse = true) {
   const { distance, stroke, course } = parseEvent(id);
-  const name = stroke === 'im' ? 'IM' : stroke.replaceAll('-', ' ');
+  const name = stroke === 'im' ? 'IM' : stroke.replace('-leg', ' relay leg').replaceAll('-', ' ');
   return `${distance} ${name}${showCourse && course === 'L' ? ' LCM' : ''}`;
 }
 export const courseName = (course) => (course === 'L' ? 'long course meters' : 'short course yards');

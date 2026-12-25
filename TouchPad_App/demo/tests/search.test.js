@@ -17,13 +17,13 @@ const QUESTIONS = {
     ['Women', 'Class of 2027 or 2028', '200 free, under 1:55.00, dropped time this season', 'Uncommitted'],
   'Breaststrokers who would score at our conference meet': ['100 breast or 200 breast, scores at our conference meet'],
   'Junior boys who go under 48 in the 100 free and 1:45 in the 200 free':
-    ['Men', 'Class of 2028', '100 free, under 48.00', '200 free, under 1:45.01'],
+    ['Men', 'Class of 2028', '100 free, under 48.00', '200 free, 1:45.00 or faster'],
   'Who fills our gaps? 3.5 GPA or higher': ['Scores in an event where we have a gap', 'GPA 3.5 or higher'],
   'Women who close hard in the 500 free': ['Women', '500 free, finishes strong (top quarter)'],
   'Texas or Florida sprinters under 21.5 in the 50 free, at least 6\'2"': ['FL, TX', '50 free, under 21.50', '6\'2" or taller'],
   '100 or 200 back, dropped at least 2% in the last year': ['100 back or 200 back, dropped at least 2% in the last 12 months'],
   '200 IM between 1:50 and 1:55': ['200 IM, from 1:50.00 to under 1:55.00'],
-  '2:05 or faster 200 breast boys': ['Men', '200 breast, under 2:05.01'],
+  '2:05 or faster 200 breast boys': ['Men', '200 breast, 2:05.00 or faster'],
   'long course 400 free under 4:10': ['400 free LCM, under 4:10.00'],
   '500 free under 4:50, 200 free under 1:45 and uncommitted': ['500 free, under 4:50.00', '200 free, under 1:45.00', 'Uncommitted'],
   'men with at least 3 events that would score': ['Men', 'Would score in 3 or more events'],
@@ -37,6 +37,102 @@ for (const [question, expected] of Object.entries(QUESTIONS)) {
     assert.deepEqual(read.unread, []);
   });
 }
+
+const SPLITS = {
+  'swimmers who split faster than 29.5 in their second 50 of a 100 breastroke': ['100 breast, second 50 under 29.50'],
+  'uncomitted men who split under 1:04 in the second 100 of their 200 breastroke': ['Men', '200 breast, second 100 under 1:04.00', 'Uncommitted'],
+  'second 50 of a 100 breast under 29.5': ['100 breast, second 50 under 29.50'],
+  '100 breast with a second 50 under 29.5': ['100 breast, second 50 under 29.50'],
+  'women who split 29.5 or better on the last 50 of the 100 breast stroke': ['Women', '100 breast, last 50 29.50 or faster'],
+  'men with a 23.5 second 50 in the 100 free': ['Men', '100 free, second 50 23.50 or faster'],
+  '100 free under 50 with a second 50 under 25.5': ['100 free, under 50.00, second 50 under 25.50'],
+  '100 free, first 50 under 23 and second 50 under 25': ['100 free, first 50 under 23.00, second 50 under 25.00'],
+  'under 23 in the first 50 and under 25 in the second 50 of the 100 free': ['100 free, first 50 under 23.00, second 50 under 25.00'],
+  'women who come home under 57 in the 200 free': ['Women', '200 free, second half under 57.00'],
+  'girls out in 53 in the 200 free': ['Women', '200 free'],
+  'girls who go out in 53 in the 200 free': ['Women', '200 free, first half 53.00 or faster'],
+  'back half under 1:00 in the 200 fly': ['200 fly, second half under 1:00.00'],
+  'fastest third 50 in the 200 back': ['200 back, third 50'],
+  'men under 31 on the breast leg of the 200 IM': ['Men', '200 IM, breast leg under 31.00'],
+  'men with a breast split under 1:08 in the 400 IM': ['Men', '400 IM, breast leg under 1:08.00'],
+  'last 100 of the 500 free under 55': ['500 free, last 100 under 55.00'],
+  '50 free relay splits under 21 men': ['Men', '50 free relay leg, under 21.00'],
+  'women who split under 24 on a relay in the 50 free': ['Women', '50 free relay leg, under 24.00'],
+  'fastest 200 free relay legs': ['50 free relay leg'],
+  'breast leg of the 200 medley relay under 27': ['50 breast relay leg, under 27.00'],
+  'men who split 45 in the 400 free relay': ['Men', '100 free relay leg, 45.00 or faster'],
+  'women who can go 27 on a 50 breaststroke relay leg': ['Women', '50 breast relay leg, 27.00 or faster'],
+  'someone to anchor our 400 medley relay': ['100 free relay leg'],
+  'whose second half of the 200 breast is under 1:10': ['200 breast, second half under 1:10.00'],
+  'Uncommitted women who would score in the 100 back at our conference meet': ['Women', '100 back, scores at our conference meet', 'Uncommitted'],
+  '50 breaststroke under 30 girls': ['Women', '50 breast, under 30.00'],
+};
+for (const [question, expected] of Object.entries(SPLITS)) {
+  test(`reads: ${question}`, () => {
+    const read = words(question);
+    assert.deepEqual(read.chips, expected);
+    if (!question.startsWith('girls out in')) assert.deepEqual(read.unread, []);
+  });
+}
+
+test('finds everyone with the split, in any of their races', () => {
+  const second = (swim) => swim.place && swim.splits[1] < 2950;
+  const { rows } = search(store, words('swimmers who split faster than 29.5 in their second 50 of a 100 breastroke').filters);
+  const expected = store.swimmers.filter((s) => lineOf(store, s, '100-breast-Y')?.swims.some(second)).map((s) => s.id);
+  assert.ok(expected.length > 3);
+  assert.deepEqual(rows.map((r) => r.swimmer.id).sort(), expected);
+  let last = 0;
+  for (const { matches: [{ split }] } of rows) {
+    assert.deepEqual([split.name, split.time], ['second 50', split.swim.splits[1]]);
+    assert.ok(split.time >= last);
+    last = split.time;
+  }
+});
+
+test('a time and its splits must come from one race', () => {
+  const { rows } = search(store, words('100 free under 50 with a first 50 under 24 and a second 50 under 25.5').filters);
+  assert.ok(rows.length);
+  for (const { matches: [{ split: { swim } }] } of rows) assert.ok(swim.time < 5000 && swim.splits[0] < 2400 && swim.splits[1] < 2550);
+});
+
+test('a split that cannot be searched never widens the search', () => {
+  for (const question of ['second 50 of the 50 free under 24', 'third 100 of the 200 fly', 'second 50 under 25']) {
+    const read = words(question);
+    assert.deepEqual(read.filters.wants, [], question);
+    assert.equal(read.unread.length, 1, question);
+  }
+  assert.match(words('first 25 of the 50 free').unread[0], /every 50/);
+  const raw = { wants: [{ events: ['50-free-Y'], splits: [{ which: 2, size: 50, under: 2400 }] }] };
+  assert.deepEqual(clean(raw, store).wants, []);
+});
+
+test('every event, asked for in plain words, returns swimmers of both genders', () => {
+  const spoken = { free: 'freestyle', back: 'backstroke', breast: 'breaststroke', fly: 'butterfly', im: 'IM' };
+  for (const event of store.events) {
+    const [distance, stroke, course] = event.split('-');
+    for (const who of ['men', 'women']) {
+      const question = `fastest ${who} in the ${distance} ${spoken[stroke]}${course === 'L' ? ' long course' : ''}`;
+      const read = words(question);
+      assert.deepEqual([read.filters.wants.map((w) => w.events), read.unread], [[[event]], []], question);
+      assert.ok(search(store, read.filters).rows.length >= 20, question);
+    }
+  }
+  for (const leg of store.legEvents.filter((e) => e.endsWith('Y'))) {
+    const [distance, stroke] = leg.split('-');
+    // "200 free relay" names a relay of four 50s, so a 200 leg is asked for by its own relay.
+    const read = words(leg === '200-free-leg-Y' ? 'fastest 800 free relay split' : `fastest ${distance} ${stroke} relay split`);
+    assert.deepEqual(read.filters.wants.map((w) => w.events), [[leg]]);
+    assert.ok(search(store, read.filters).rows.length >= 5, leg);
+  }
+});
+
+test('corrects misspellings, says so, and leaves real words and names alone', () => {
+  const corrected = (question) => readQuestion(question, store).corrected;
+  assert.deepEqual(corrected('uncomitted breastroke'), [['uncomitted', 'uncommitted'], ['breastroke', 'breaststroke']]);
+  assert.deepEqual(words('comitted sophmore buterfly girls').chips, ['Women', 'Class of 2029', '100 fly or 200 fly', 'Committed']);
+  assert.deepEqual(corrected('great breathing, marine biology, strong underwaters, committee, delaware'), []);
+  for (const s of store.swimmers) assert.deepEqual(corrected(fullName(s)), [], fullName(s));
+});
 
 test('says which words it could not use', () => {
   assert.deepEqual(words('100 fly girls with great underwaters').unread, ['underwaters']);
@@ -75,9 +171,9 @@ test('a time before "and" or "or" is not a distance', () => {
     return got.filters;
   };
   const either = read('100 free under 50 or 200 free under 1:50', ['100 free, under 50.00; or 200 free, under 1:50.00']);
-  read('under 50 in the 100 free or 1:50 in the 200 free', ['100 free, under 50.00; or 200 free, under 1:50.01']);
+  read('under 50 in the 100 free or 1:50 in the 200 free', ['100 free, under 50.00; or 200 free, 1:50.00 or faster']);
   read('100 free under 48 and 200 free under 1:45 men', ['Men', '100 free, under 48.00', '200 free, under 1:45.00']);
-  read('100 free in 50 or 200 free in 1:50', ['100 free, under 50.01; or 200 free, under 1:50.01']);
+  read('100 free in 50 or 200 free in 1:50', ['100 free, 50.00 or faster; or 200 free, 1:50.00 or faster']);
   read('100 fly or 100 back under 55', ['100 fly or 100 back, under 55.00']);
   read('men sub 21 in the 50', ['Men', '50 free, under 21.00']);
   const fast = (s, event, limit) => lineOf(store, s, event)?.best.time < limit;
@@ -95,7 +191,7 @@ test('a long run of digits is read quickly', () => {
 test('a follow-up narrows the last search', () => {
   const first = words('women under 1:55 in the 200 free').filters;
   assert.deepEqual(words('only uncommitted ones from Ohio', first).chips, ['Women', 'OH', '200 free, under 1:55.00', 'Uncommitted']);
-  assert.deepEqual(words('just 1:52 or faster in the 200 free', first).chips, ['Women', '200 free, under 1:52.01']);
+  assert.deepEqual(words('just 1:52 or faster in the 200 free', first).chips, ['Women', '200 free, 1:52.00 or faster']);
   assert.deepEqual(words('men in the 100 fly', first).chips, ['Men', '100 fly']);
   const either = words('100 free under 50 or 200 free under 1:50').filters;
   assert.deepEqual(words('only 200 free under 1:49', either).chips, ['200 free, under 1:49.00']);
