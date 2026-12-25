@@ -75,6 +75,15 @@ const SPLITS = {
   '100 free or 200 free with a second 50 under 25': ['100 free or 200 free, second 50 under 25.00'],
   'second 50 under 25 in the 100 free or 200 free under 1:45': ['100 free, second 50 under 25.00; or 200 free, under 1:45.00'],
   'second 50 under 25 in the 100 free and 200 free': ['100 free, second 50 under 25.00', '200 free, second 50 under 25.00'],
+  'second 50 of the 100 free and 100 fly under 26': ['100 free, second 50 under 26.00', '100 fly, second 50 under 26.00'],
+  'who can go 27 on a breaststroke relay leg': ['50 breast relay leg or 100 breast relay leg, 27.00 or faster'],
+  'medley relay breaststrokers': ['50 breast relay leg or 100 breast relay leg'],
+  'breaststrokers for our medley relay': ['50 breast relay leg or 100 breast relay leg'],
+  'a breaststroker who can swim on our medley relay': ['50 breast relay leg or 100 breast relay leg'],
+  '200 medley relay breaststroke under 28 women': ['Women', '50 breast relay leg, under 28.00'],
+  '200 medley relay butterfliers': ['50 fly relay leg'],
+  '200 IM under 2:00 with a breast leg under 34': ['200 IM, under 2:00.00, breast leg under 34.00'],
+  'back leg of the 400 IM under 1:00 and free leg under 58': ['400 IM, back leg under 1:00.00, free leg under 58.00'],
   'breast leg in 27 on the 200 medley relay': ['50 breast relay leg, 27.00 or faster'],
   '200 free with a second 100 under 55 and under 50 in the 100 free': ['200 free, second 100 under 55.00', '100 free, under 50.00'],
   'dropped time in the 200 free with a second 100 under 52': ['200 free, second 100 under 52.00, dropped time this season'],
@@ -132,6 +141,7 @@ test('reports what it cannot search instead of guessing', () => {
     'second 100 of the 200 free faster than their first 100': [/faster than their first 100/, ['200 free, second 100']],
     'second 50 under 25 in the 100 free, women under 24': [/which part/, ['Women', '100 free, second 50 under 25.00']],
     'women who would score in the 50 back': [/not an individual event/, ['Women', '50 back']],
+    'breaststrokers under 28': [/nobody could swim/, ['100 breast or 200 breast']],
     'juniors exept women': [/except women/, ['Class of 2028']],
   };
   for (const [question, [report, chips]] of Object.entries(cases)) {
@@ -140,6 +150,7 @@ test('reports what it cannot search instead of guessing', () => {
     assert.match(read.unread[0], report);
     assert.deepEqual(read.chips, chips, question);
   }
+  assert.match(words('every 50 under 30 in the 200 breast').unread[0], /nobody could swim/);
   assert.deepEqual(readQuestion('Caroline', store).corrected, []);
   assert.deepEqual(clean({ wants: [{ events: ['100-free-Y'], splits: [{ which: 1.5, size: 50 }] }] }, store).wants, []);
 });
@@ -150,6 +161,8 @@ test('a follow-up adds a second split and replaces the same one', () => {
   assert.deepEqual(both.wants[0].splits.map((s) => [s.which, s.under]), [[2, 3300], [1, 3000]]);
   const again = readQuestion('and second 50 under 32 in the 100 breast', store, both).filters;
   assert.deepEqual(again.wants[0].splits.map((s) => [s.which, s.under]), [[1, 3000], [2, 3200]]);
+  const short = readQuestion('only under 32 in the second 50', store, first).filters;
+  assert.deepEqual(short.wants.map((w) => [w.events, w.splits[0].under]), [[['100-breast-Y'], 3200]]);
 });
 
 test('every event, asked for in plain words, returns swimmers of both genders', () => {

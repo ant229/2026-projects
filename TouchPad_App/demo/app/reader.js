@@ -206,6 +206,8 @@ export function readQuestion(question, store, previous = null) {
   const legWord = STROKE_WORDS.filter(([s]) => s !== 'im').map(([, words]) => words).join('|');
   take(new RegExp(`\\b(${legWord})(?: (?:leg|split|portion|part)s?)?(?= (?:(?:under|sub|below|faster than) [\\d:.]+ )?(?:of|in|on|during) (?:(?:the|a|an|their|her|his) )?(?:[24]00 )?(?:im|individual medley)\\b)`, 'g'), imLeg);
   take(new RegExp(`(?<=\\b(?:[24]00 )?im )(${legWord}) (?:leg|split)s?\\b`, 'g'), imLeg);
+  // "200 IM under 2:00 with a breast leg under 34"
+  if (/\b[24]00 (?:im|individual medley)\b/.test(left) && !/\brelay/.test(left)) take(new RegExp(`(?<!\\d )\\b(${legWord}) (?:leg|split)s?\\b`, 'g'), imLeg);
   const nth = { first: 1, '1st': 1, opening: 1, front: 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, fifth: 5, '5th': 5, sixth: 6, '6th': 6, seventh: 7, '7th': 7, eighth: 8, '8th': 8, ninth: 9, '9th': 9, tenth: 10, '10th': 10, last: 'last', final: 'last', closing: 'last', back: 'last' };
   // One part cannot be compared with another.
   const than = '(?:\\d+(?:\\.\\d+)? (?:sec(?:ond)?s?) )?(?:faster|quicker|slower|better|lower) than|as (?:fast|quick) as';
@@ -216,7 +218,7 @@ export function readQuestion(question, store, previous = null) {
   });
   const half = '(front|first|back|second|last) half';
   const addHalf = (whole, word, at) => addPortion(/front|first/.test(word) ? 1 : 2, 'half', at, whole.length);
-  take(new RegExp(`\\b${half}(?: splits?| times?)?(?=(?: (?:is|was|of|in))? (?:under|sub|below|faster than|between|\\d)| (?:of|in) (?:the|a|their|her|his) \\d{2,4} [a-z]+ (?:(?:is|was|in|at) )?(?:under|sub|below|faster than|in|\\d))`, 'g'), addHalf);
+  take(new RegExp(`\\b${half}(?: splits?| times?)?(?=(?: (?:is|was|of|in))? (?:under|sub|below|faster than|between|slower than|over|above|at least|\\d)| (?:of|in) (?:the|a|their|her|his) \\d{2,4} [a-z]+ (?:(?:is|was|in|at) )?(?:under|sub|below|faster than|in|\\d))`, 'g'), addHalf);
   take(new RegExp(`(?<=(?:\\d (?:in|on|for|over) (?:the|their|her|his|a)|fastest|quickest) )${half}(?: splits?)?\\b`, 'g'), addHalf);
   let home = false; // "out under 25 and back under 27"
   take(/(?<=\bout (?:in|under|sub|faster than) [\d:.]+,?(?: and|,)? )(?:(?:come|comes|came|coming) )?(?:back|home)(?= (?:in|under|sub|faster than) [\d:])/g, (whole, at) => {
@@ -296,15 +298,15 @@ export function readQuestion(question, store, previous = null) {
   take(/\blong course(?: met(?:er|re)s?)?\b|\blcm\b/g, () => { course = 'L'; });
   take(/\bshort course(?: yards)?\b|\bscy\b/g);
   const events = [];
-  const addEvent = (list, at, length) => events.push({ events: list, at, end: at + length });
+  const addEvent = (list, at, length, note = {}) => events.push({ events: list, at, end: at + length, ...note });
   const distances = { Y: ['50', '100', '200', '400', '500', '1000', '1650'], L: ['50', '100', '200', '400', '800', '1500'] };
   take(/\b(?:the )?mile(?:rs?)?\b/g, (whole, at) => addEvent([course === 'Y' ? '1650-free' : '1500-free'], at, whole.length));
   // A relay question is about one swimmer's part of it: the 200 free relay is a 50 free leg.
   let relay = false;
-  const addLegs = (list, whole, at) => {
+  const addLegs = (list, whole, at, note) => {
     const legs = list.filter((e) => store.legEvents.includes(`${e}-leg-${course}`)).map((e) => `${e}-leg`);
     relay = true;
-    if (legs.length) addEvent(legs, at, whole.length);
+    if (legs.length) addEvent(legs, at, whole.length, note);
     else unread.push(whole.trim());
   };
   let anchor = false; // the last leg of a medley relay is free
@@ -313,8 +315,8 @@ export function readQuestion(question, store, previous = null) {
     const stroke = anchor ? 'free' : word && imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word));
     return (total ? [total / 4] : [50, 100]).flatMap((d) => (stroke ? [stroke] : imLegs).map((s) => `${d}-${s}`));
   };
-  take(new RegExp(`\\b(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, word, total, at) => addLegs(medleyLegs(+total, word), whole, at));
-  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at));
+  take(new RegExp(`(?<![:.\\d])\\b(?:(50|100) )?(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in|for) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, own, word, total, at) => addLegs(medleyLegs(+total || own * 4, word), whole, at));
+  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at, { anyLeg: !word && !anchor }));
   take(/\b(200|400|800) free(?:style)? relays?(?: (?:leg|split)s?)?\b/g, (whole, total, at) => addLegs([`${total / 4}-free`], whole, at));
   take(new RegExp(`\\b(50|100|200) (${legWord}) relay(?: (?:leg|split)s?)?\\b`, 'g'), (whole, d, word, at) => addLegs([`${d}-${imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word))}`], whole, at));
   let onRelay = null;
@@ -337,12 +339,13 @@ export function readQuestion(question, store, previous = null) {
   for (const [stroke, words] of STROKE_WORDS) {
     take(new RegExp(`\\b(?:${words})\\b`, 'g'), (whole, at) => {
       const every = store.events.filter((e) => parseEvent(e).stroke === stroke && e.endsWith(course) && parseEvent(e).distance >= (stroke === 'im' ? 200 : stroke === 'free' && course === 'Y' ? 50 : 100));
-      addEvent(every.map((e) => e.slice(0, -2)), at, whole.length);
+      addEvent(every.map((e) => e.slice(0, -2)), at, whole.length, { anyDistance: stroke });
     });
   }
   take(/\bthe 50\b/g, (whole, at) => addEvent(['50-free'], at, whole.length));
   if (onRelay) {
     const canBe = (e) => store.legEvents.includes(`${e}-leg-${course}`);
+    for (const e of events) if (imLegs.includes(e.anyDistance)) e.events = [...new Set([`50-${e.anyDistance}`, ...e.events])];
     const changed = events.filter((e) => !e.events[0].endsWith('-leg') && e.events.some(canBe));
     for (const e of changed) e.events = e.events.filter(canBe).map((x) => `${x}-leg`);
     if (changed.length) relay = true;
@@ -350,7 +353,21 @@ export function readQuestion(question, store, previous = null) {
   }
   if (relay || portions.length) take(/\bsplit(?:s|ting)?\b/g);
   if (relay) take(/\blegs?\b/g);
+  // "Breaststrokers for our medley relay" means that stroke's leg.
+  const named = events.filter((e) => imLegs.includes(e.anyDistance));
+  if (named.length) {
+    for (const e of events.filter((x) => x.anyLeg)) {
+      e.events = e.events.filter((leg) => named.some((n) => leg.includes(`-${n.anyDistance}-`)));
+      for (const n of named) if (events.includes(n)) events.splice(events.indexOf(n), 1);
+    }
+  }
   events.sort((a, b) => a.at - b.at);
+  // "Only under 32 in the second 50" is about the event already on the page.
+  const current = refined && previous.wants.length === 1 && !previous.wants[0].or?.length ? previous.wants[0].events : [];
+  if (portions.length && !events.length && current.length) {
+    course = current[0].slice(-1);
+    addEvent(current.map((e) => e.slice(0, -2)), 0, 0);
+  }
 
   take(new RegExp(`\\b(?:at|of|a|in|around|about)?\\s*(\\d{1,2}:\\d{2}(?:\\.\\d{1,2})?)(?:\\s*(?:or so|ish))?`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   times.sort((a, b) => a.at - b.at);
@@ -377,6 +394,7 @@ export function readQuestion(question, store, previous = null) {
     return closest((e) => { const [from, to] = lapsOf(e, p); return (typical(store, e) * (to - from) * 50) / parseEvent(e).distance; }) < closest((e) => typical(store, e));
   };
   const OR = /^\s*,?\s*(?:or|\/)\s*(?:(?:in|on|of) )?(?:(?:the|their|her|his|an?) )?$/i;
+  const AND = /^\s*,?\s*(?:and|&)\s*(?:in )?(?:the )?$/i;
   /** "Second 50 of the 100 free or 200 free": one split, either event. An event with a race time of its own stays a separate choice. */
   const shareSplit = (want, p, after) => {
     for (;;) {
@@ -396,6 +414,15 @@ export function readQuestion(question, store, previous = null) {
     const want = near ? next : wants.filter((w) => w.end <= p.from).at(-1) ?? next;
     const what = original.slice(p.from, p.to).trim();
     if (want) shareSplit(want, p, Boolean(near));
+    if (near && p.under === null && p.atLeast === null) {
+      // "Second 50 of the 100 free and 100 fly under 26"
+      const also = wants[wants.indexOf(want) + 1];
+      const time = also && !also.bound && linked(AND, want.end, also.at) && timeAfter(also);
+      if (time && isPartTime(time, also.events, p)) {
+        times.splice(times.indexOf(time), 1);
+        Object.assign(p, { under: time.under ?? null, atLeast: time.atLeast ?? null });
+      }
+    }
     if (!want) { unread.push(`${what} (which event?)`); continue; }
     if (!want.events.some((e) => lapsOf(`${e}-${course}`, p))) {
       unread.push(`${what} (that event has no ${partName(p)})`);
@@ -409,7 +436,7 @@ export function readQuestion(question, store, previous = null) {
     // "Second 50 under 25 in the 100 free and 200 free" asks for the split in both.
     const last = wants[i - 1];
     const both = last?.splits.length && !want.bound && !timeAfter(want) && last.to === last.end
-      && last.splits.every((p) => p.under || p.atLeast) && linked(/^\s*,?\s*(?:and|&)\s*(?:in )?(?:the )?$/i, last.end, want.at)
+      && last.splits.every((p) => p.under || p.atLeast) && linked(AND, last.end, want.at)
       && want.events.some((e) => last.splits.every((p) => lapsOf(`${e}-${course}`, p)));
     if (both) Object.assign(want, { bound: true, splits: structuredClone(last.splits) });
   }
@@ -437,6 +464,12 @@ export function readQuestion(question, store, previous = null) {
       if (!split) { unread.push(`${what} (which part of the race?)`); continue; }
       Object.assign(split, { under: time.under ?? null, atLeast: time.atLeast ?? null });
       Object.assign(want, { from: Math.min(want.from, time.at), to: Math.max(want.to, time.end) });
+      continue;
+    }
+    // World-class times are about three quarters of a typical one here, so anything faster was meant for something else.
+    const quickest = Math.min(...want.events.map((e) => typical(store, `${e}-${course}`)).filter(Boolean));
+    if (time.under && time.under < 0.7 * quickest) {
+      unread.push(`${what} (nobody could swim ${want.events.map((e) => eventName(`${e}-${course}`)).join(' or ')} that fast)`);
       continue;
     }
     Object.assign(want, { bound: true, from: Math.min(want.from, time.at), to: Math.max(want.to, time.end), ...(time.under && { under: time.under }), ...(time.atLeast && { atLeast: time.atLeast }) });
