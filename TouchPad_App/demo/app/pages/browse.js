@@ -41,7 +41,7 @@ export function eventPage(store, event, gender, view) {
       <label>State <select id="event-state" data-view="state">${options([['', 'All'], ...Object.keys(store.regions).sort().map((c) => [c, c])], view.state ?? '')}</select></label>
     </div>
     <div class="two">
-      <section><h2>How times progress by grade</h2><p class="lead">Each swimmer’s fastest time in each grade. A younger swimmer near the top line is ahead of schedule.</p><div class="chart" id="grades"></div>
+      <section><h2>How times progress by grade</h2><p class="lead">Each swimmer’s fastest time in each grade.</p><div class="chart" id="grades"></div>
         <p class="legend"><span style="--c:var(--s1)">Fastest 10%</span><span style="--c:var(--s2)">Middle swimmer</span></p></section>
       <section><h2>Spread of best times</h2><p class="lead">${cuts ? `${all.filter((l) => l.best.time <= cuts[2]).length} of ${all.length} would score at our conference meet (${clock(cuts[2])} or faster).` : 'Number of swimmers in each range.'}</p>
         ${all.length ? histogram(all.map((l) => l.best.time), clock) : ''}</section>
@@ -52,7 +52,7 @@ export function eventPage(store, event, gender, view) {
         const final = finalFor(store, event, gender, line.best.time);
         return html`<tr><td class="n">${1 + rows.findIndex((r) => r.best.time === line.best.time)}</td><td>${swimmerLink(s)}</td><td class="n">${s.grad}</td><td>${s.state}</td>
           <td class="n"><b>${clock(line.best.time)}</b></td><td class="n">${line.drop.season ? `−${seconds(line.drop.season)} s` : ''}</td>
-          <td>${final && html`<span class="final f${final}">${final} final</span>`}</td><td><a href="#meet-${line.best.meet.id}">${line.best.meet.name}</a></td><td>${star(s)}</td></tr>`;
+          <td>${final && html`<span class="final">${final} final</span>`}</td><td><a href="#meet-${line.best.meet.id}">${line.best.meet.name}</a></td><td>${star(s)}</td></tr>`;
       })}</tbody></table></div>${rows.length > shown.length && html`<button class="button quiet" data-set="all" data-value="yes">Show up to 100</button>`}`
       : html`<p class="lead">Nobody in this class and state has swum it. Choose All to widen the list.</p>`}</section>`;
 }

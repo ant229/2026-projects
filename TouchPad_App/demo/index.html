@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Touchpad recruiting search</title>
-<meta name="claude:search" content="A swim recruiting search tool for college coaches. Type a question in plain English and get a list of the high school swimmers who fit, with pages for each swimmer, team, meet and event: progression charts, time drops, split analysis, rankings, a shortlist and side by side comparison. Timing-pad yellow and black over a plain white results list. All swimmers, teams and times are invented sample data.">
+<meta name="claude:search" content="A swim recruiting search tool for college coaches. Type a question in plain English and get a list of the high school swimmers who fit, with pages for each swimmer, team, meet and event: progression charts, time drops, split analysis, rankings, a shortlist and side by side comparison. Cold blue header, steel gray panels and a plain white results list. All swimmers, teams and times are invented sample data.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@700&display=swap">
@@ -13,16 +13,17 @@
 <div class="top">
   <claude-header class="bar">
     <a class="brand" href="#search">Touchpad</a>
-    <nav aria-label="Main"><a href="#search">Search</a><a href="#browse">Browse</a><a href="#program">My program</a><a href="#shortlist">Shortlist <b id="starred"></b></a></nav>
+    <nav aria-label="Main"><a href="#browse">Browse</a><a href="#program">My program</a><a href="#shortlist">Shortlist <b id="starred"></b></a></nav>
   </claude-header>
   <form id="ask">
     <h1><label for="question">Describe the swimmer you need</label></h1>
     <div class="field"><textarea id="question" rows="1" maxlength="300" enterkeyhint="search" autocomplete="off"></textarea><button type="submit">Find swimmers</button></div>
     <div id="ideas"></div>
   </form>
+  <p class="sample">Sample data. Every swimmer, team, college, meet and time here is invented.</p>
 </div>
-<main id="page" tabindex="-1"><section class="band"><h2 id="loaded" role="status">Loading sample meets</h2><div class="bones"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></main>
-<footer><p><b>All of this is sample data.</b> Every swimmer, team, college, meet and time is invented. Touchpad is a prototype and is not connected to SwimCloud or endorsed by it.</p></footer>
+<main id="page" tabindex="-1"><section class="band"><h2 id="loaded" role="status">Loading sample meets</h2><p class="lead" id="queued"></p><div class="bones"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section></main>
+<footer><p>Touchpad is a prototype. It is not connected to SwimCloud or endorsed by it.</p></footer>
 <script type="module" src="app/main.js"></script>
 </body>
 </html>
