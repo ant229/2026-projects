@@ -499,9 +499,15 @@ export function readQuestion(question, store, previous = null) {
       joined.push(want);
       continue;
     }
-    const sharesTime = !last.or.length && last.relay === want.relay && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
-    if (sharesTime) Object.assign(last, { events: [...last.events, ...want.events], bound: want.bound, under: want.under, atLeast: want.atLeast, splits: want.splits });
-    else last.or.push(want);
+    const sameRelay = last.relay === want.relay;
+    const sharesTime = !last.or.length && (sameRelay || distancesOf(last) === distancesOf(want)) && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
+    if (sharesTime) {
+      Object.assign(last, {
+        events: [...last.events, ...want.events],
+        relay: last.relay && want.relay && !sameRelay ? null : last.relay ?? want.relay, // both kinds asked for: either will do
+        bound: want.bound, under: want.under, atLeast: want.atLeast, splits: want.splits,
+      });
+    } else last.or.push(want);
     last.to = want.to;
   }
   // "Sprinters under 21 in the 50 free": the group word adds nothing once one of its events has a time.

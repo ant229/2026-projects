@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askClaude } from '../app/claude.js';
 import { lineOf, similarSplits } from '../app/data.js';
-import { chips, clean, search } from '../app/filters.js';
+import { chips, clean, droppedWants, search } from '../app/filters.js';
 import { clock, fullName, readClock } from '../app/format.js';
 import { readQuestion } from '../app/reader.js';
 import { store } from './helpers.js';
@@ -318,6 +318,24 @@ test('a free relay question never counts the last leg of a medley relay', () => 
   const medley = swims('women under 24 anchoring the 200 medley relay');
   assert.ok(free.length && free.every((s) => s.relay === '200-free-relay-Y'));
   assert.ok(medley.length && medley.every((s) => s.relay === '200-medley-relay-Y'));
+});
+
+test('either kind of relay shares one time', () => {
+  for (const question of ['women 200 free relay or 200 medley relay free leg under 24', 'women who anchor a 200 medley relay or swim a 200 free relay under 24']) {
+    const { filters, unread } = words(question);
+    assert.deepEqual(unread, []);
+    const { rows } = search(store, filters);
+    assert.equal(rows.length, 32);
+    assert.ok(rows.every((r) => r.matches[0].best.time < 2400));
+  }
+});
+
+test('a relay from Claude that no event can match is reported, never dropped', () => {
+  for (const events of [[], ['100-free-Y'], ['50-breast-leg-Y']]) {
+    const raw = { gender: 'F', wants: [{ events, relay: 'free' }] };
+    assert.deepEqual(clean(raw, store).wants, []);
+    assert.deepEqual(droppedWants(raw, store), ['a relay with no matching leg']);
+  }
 });
 
 test('an improvement from one time to another is reported, not read as a range', () => {

@@ -29,6 +29,9 @@ function cleanSplit(split, events) {
   return whole && events.some((e) => lapsOf(e, out)) ? out : null;
 }
 
+/** Whether any of these events can be swum on this kind of relay. */
+const fitsRelay = (relay, events) => events.some((e) => e.includes(relay === 'free' ? '-free-leg' : '-leg'));
+
 function cleanWant(want, store, nested = false) {
   const events = [...new Set(list(want?.events))].filter((e) => known(store, e));
   const splits = list(want?.splits).slice(0, 4).map((s) => cleanSplit(s, events));
@@ -46,7 +49,7 @@ function cleanWant(want, store, nested = false) {
     or: nested ? [] : list(want?.or).slice(0, 5).map((w) => cleanWant(w, store, true)).filter(Boolean),
   };
   // An event or split we don't have must not turn into a wider search.
-  const unusable = splits.includes(null) || (!events.length && (list(want?.events).length > 0 || !(out.final || out.drop || out.finish)));
+  const unusable = splits.includes(null) || (out.relay && !fitsRelay(out.relay, events)) || (!events.length && (list(want?.events).length > 0 || !(out.final || out.drop || out.finish)));
   if (unusable) return out.or.length ? { ...out.or[0], or: out.or.slice(1) } : null;
   return out;
 }
@@ -54,6 +57,7 @@ function cleanWant(want, store, nested = false) {
 export const droppedWants = (raw, store) => list(raw?.wants).flatMap((w) => [w, ...list(w?.or)]).flatMap((w) => {
   const events = list(w?.events);
   if (list(w?.splits).some((s) => !cleanSplit(s, events.filter((e) => known(store, e))))) return ['a split that event does not have'];
+  if (w?.relay && !fitsRelay(w.relay, events.filter((e) => known(store, e)))) return ['a relay with no matching leg'];
   if (events.length) return events.filter((e) => !known(store, e)).map((e) => String(e).slice(0, 40));
   return (w?.under || w?.atLeast) && !cleanWant({ ...w, or: [] }, store) ? ['a time with no event'] : [];
 });
@@ -98,7 +102,7 @@ function withSplits(line, want) {
 
 /** Only the legs swum on one kind of relay: a 50 free can be on a free relay or end a medley relay. */
 function onRelay(store, line, relay) {
-  if (!relay) return line;
+  if (!relay || !line.event.includes('-leg')) return line;
   const legs = line.swims.filter((s) => s.relay?.includes(`-${relay}-relay`));
   return legs.length ? makeLine(store, line.event, legs) : null;
 }
