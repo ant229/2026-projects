@@ -1,4 +1,4 @@
-import { askClaude } from './claude.js';
+import { artifactReader, askClaude, ReaderProblem, serverReader } from './claude.js';
 import { loadStore, lineOf } from './data.js';
 import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
@@ -22,11 +22,14 @@ const ask = { question: EXAMPLES[0], filters: null, unread: [], corrected: [], r
 // ---------- asking ----------
 
 let samplePromise = null;
-const getSample = () => {
-  samplePromise ??= Promise.resolve(globalThis.claude?.use?.('sample') ?? null).catch(() => null);
+/** The page runs both as a Claude artifact and on its own website, and each reaches Claude its own way. */
+async function getReader() {
+  if (!globalThis.claude?.use) return serverReader;
+  samplePromise ??= Promise.resolve(globalThis.claude.use('sample')).catch(() => null);
   // The host can take a minute to say Claude is unavailable, so do not wait that long.
-  return Promise.race([samplePromise, new Promise((done) => { setTimeout(done, 4000, null); })]);
-};
+  const sample = await Promise.race([samplePromise, new Promise((done) => { setTimeout(done, 4000, null); })]);
+  return sample && artifactReader(sample);
+}
 
 async function askQuestion(question, { save = true } = {}) {
   const words = question.trim().slice(0, 300);
@@ -63,11 +66,12 @@ async function askQuestion(question, { save = true } = {}) {
     let answer = null;
     let failed = false;
     try {
-      const sample = await getSample();
-      if (sample) answer = await askClaude(sample, words, store, previous, { signal: controller.signal });
+      const reader = await getReader();
+      if (reader) answer = await askClaude(reader, words, store, previous, { signal: controller.signal });
     } catch (error) {
       if (turn !== ask.turn) return;
       failed = true;
+      ask.problem = error instanceof ReaderProblem ? error.message : 'Claude did not answer.';
       console.warn('Claude could not read the question, so the built-in reader was used.', error?.code ?? error?.message);
     }
     if (turn !== ask.turn) return; // a newer question replaced this one

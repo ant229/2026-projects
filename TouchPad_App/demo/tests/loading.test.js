@@ -75,7 +75,7 @@ test('stops waiting when nothing arrives', async () => {
 });
 
 test('waiting for Claude ends on time or when the coach moves on, even if the host ignores it', async () => {
-  const silent = { json: () => new Promise(() => {}) };
+  const silent = () => new Promise(() => {});
   await assert.rejects(askClaude(silent, 'q', store, null, { timeout: 10 }), /Stopped waiting/);
   const controller = new AbortController();
   const asked = askClaude(silent, 'q', store, null, { signal: controller.signal });

@@ -15,7 +15,7 @@ on invented sample data. It is a prototype, and is not connected to or endorsed 
 | `contract/` | Example questions with their right answers, and example replies for the web page |
 | `backend/` | The search and data-loading code (Python) |
 | [web/](web/README.md) | The web page |
-| [demo/](demo/README.md) | A recruiting demo for college coaches: every event, splits, progressions and time drops, on invented data |
+| [demo/](demo/README.md) | The recruiting site for college coaches: every event, splits, progressions and time drops, on invented data. Runs on Vercel and Supabase |
 | [qa/](qa/README.md) | Tests of the whole app |
 
 ## Set up

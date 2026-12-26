@@ -298,7 +298,7 @@ test('two names open a comparison', () => {
 });
 
 test("Claude's answer is checked before it is used", async () => {
-  const sample = (answer) => ({ json: async () => answer });
+  const sample = (answer) => async () => answer;
   const good = await askClaude(sample({ filters: { gender: 'F', grads: ['x', 2028], hack: 1, wants: [{ events: ['200-free-Y', 'nope'], under: 11000 }] }, unread: ['nice kids'] }), 'q', store, null);
   assert.deepEqual(good.filters.grads, [2028]);
   assert.deepEqual(good.filters.wants[0].events, ['200-free-Y']);
