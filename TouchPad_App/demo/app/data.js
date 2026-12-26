@@ -254,7 +254,7 @@ async function download(file, bytes, patience, onBytes, cache) {
 }
 
 /** Load everything. onProgress gets the bytes received and, once known, the bytes expected. */
-export async function loadStore(onProgress, { patience = 15000, pauses = [500, 2000] } = {}) {
+export async function loadStore(onProgress, { patience = 10000, pauses = [500, 2000] } = {}) {
   const received = {};
   let total;
   const get = async (file, bytes) => {
