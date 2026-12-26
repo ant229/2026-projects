@@ -77,7 +77,11 @@ export function SearchPage() {
           {statusText(state, known)}
         </p>
         {state.status === "loading" && state.slow && (
-          <button type="button" className="retry" onClick={cancel}>
+          <button type="button" className="retry" onClick={() => {
+              cancel();
+              inputRef.current?.focus();
+            }}
+          >
             Cancel
           </button>
         )}

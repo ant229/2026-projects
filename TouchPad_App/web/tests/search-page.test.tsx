@@ -169,6 +169,7 @@ test("a slow search says so, can be cancelled, and ignores the late answer", asy
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByRole("status").textContent).toBe("");
   expect(box().value).toBe("slow");
+  expect(document.activeElement).toBe(box());
 });
 
 test("an empty or overlong question is caught before it is sent", async () => {

@@ -24,6 +24,8 @@ const QUESTIONS = {
   '100 or 200 back, dropped at least 2% in the last year': ['100 back or 200 back, dropped at least 2% in the last 12 months'],
   '200 IM between 1:50 and 1:55': ['200 IM, from 1:50.00 to under 1:55.00'],
   'Men who dropped at least 1.5 seconds in the 100 breast in the last 12 months': ['Men', '100 breast, dropped at least 1.50 s in the last 12 months'],
+  'biggest drop 100 free women': ['Women', '100 free, dropped time this season'],
+  'men who dropped 60 seconds in the 1650': ['Men', '1650 free, dropped at least 60.00 s this season'],
   'men 200 fly 1:48-1:52': ['Men', '200 fly, from 1:48.00 to under 1:52.00'],
   'women 100 back 55.5 to 57.5': ['Women', '100 back, from 55.50 to under 57.50'],
   'Women between 1:55 and 1:50 in the 200 free': ['Women', '200 free, from 1:50.00 to under 1:55.00'],
@@ -322,6 +324,11 @@ test('an improvement from one time to another is reported, not read as a range',
   const read = words('Men who dropped from 1:45 to 1:40 in the 200 free');
   assert.deepEqual(read.chips, ['Men', '200 free, dropped time this season']);
   assert.match(read.unread.join(), /from 1:45 to 1:40/);
+  for (const [verb, pair] of [['went', '1:45 to 1:40'], ['went', '2:05.5 to 1:59'], ['swam', '48.5 to 46.5'], ['have gone', '1:45 to 1:40']]) {
+    const spoken = words(`men who ${verb} ${pair} in the 200 free`);
+    assert.deepEqual(spoken.chips, ['Men', '200 free']);
+    assert.match(spoken.unread.join(), new RegExp(pair));
+  }
 });
 
 test('sample data hangs together', () => {

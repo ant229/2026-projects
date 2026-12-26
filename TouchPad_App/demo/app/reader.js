@@ -247,7 +247,11 @@ export function readQuestion(question, store, previous = null) {
   take(/\b(?:(?:in|over|during) )?(?:this|the current) (?:season|year)\b|\bso far\b|\brecently\b|\blately\b|\bsince (?:last (?:season|summer|year)|september)\b/g, () => { since = 'season'; });
   take(/\b(?:in |over |during |within )?(?:the )?(?:last|past) (?:12 months|year|twelve months)\b|\byear over year\b/g, () => { since = 'year'; });
   take(/\b(?:over|during|across|in) (?:their|the) (?:whole )?careers?\b|\ball[- ]time\b/g, () => { since = 'career'; });
-  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*(\d+(?:\.\d+)?\s*(?:%|percent\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?/g, (whole, size) => { drop = dropSize(size); });
+  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*(\d+(?:\.\d+)?\s*(?:%|percent\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?/g, (whole, size) => {
+    if (/^(?:[5-9]\d|\d{3,})$/.test(size.trim())) return false; // "biggest drop 100 free": a distance, not 100 seconds
+    drop = dropSize(size);
+    return undefined;
+  });
   take(/\b(?:(?:the )?(?:biggest|largest|best|most|big|huge|fast|quickly|rapidly|really|a lot of|lots of) )?(?:time[- ]?)?(?:drop(?:s|ped|pers?|ping)?|improv(?:ed|ing|es?|ements?|ers?))(?: (?:the )?(?:most|quickly|rapidly|fast|a lot|(?:their )?times?))?(?: time)?\b/g, () => { drop ??= {}; });
   take(/\b(?:getting faster|on the rise|trending(?: up)?|breakout|breaking out|late bloomers?|momentum)\b/g, () => { drop ??= {}; });
   if (drop) f.sort = 'drop';
@@ -271,15 +275,17 @@ export function readQuestion(question, store, previous = null) {
     if (Object.values(limits).some((v) => v === null)) return false;
     times.push({ ...limits, at, end: at + whole.length });
   };
+  const improvement = (whole) => { unread.push(`${whole} (drops can be searched by size, such as "dropped 5 seconds")`); };
   take(new RegExp(`\\b(between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, word, a, b, at) => {
     const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
     // "From 1:45 to 1:40" is one swimmer's improvement, not a range.
-    if (word === 'from' && low !== readClock(a)) { unread.push(`${whole} (drops can be searched by size, such as "dropped 5 seconds")`); return undefined; }
+    if (word === 'from' && low !== readClock(a)) return improvement(whole);
     return addTime({ atLeast: low, under: high }, whole, at);
   });
   // "200 fly 1:48-1:52". A colon or point is needed, so "200-400" stays two distances.
   take(new RegExp(`(?<![:.\\d])(?=\\d+[:.])${T}\\s*(?:to|-)\\s*${T}(?![\\d:%])`, 'g'), (whole, a, b, at) => {
     const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
+    if (low !== readClock(a) && /\b(?:went|gone|go(?:es|ing)?|swam|swum|swims?|dropp?(?:ed|ing|s)?|improved|cut)(?: \w+)?\s+$/i.test(original.slice(0, at))) return improvement(whole);
     return addTime({ atLeast: low, under: high }, whole, at);
   });
   take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:faster|under|better|quicker|below)\\b(?!\\s+\\d)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));

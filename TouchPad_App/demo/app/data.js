@@ -219,7 +219,7 @@ function findGaps(program) {
 class Interrupted extends Error {}
 
 /** Read one file, giving up when nothing arrives for `patience` milliseconds. */
-async function download(file, bytes, patience, onBytes, cache) {
+async function download(file, bytes, patience, onBytes, fresh) {
   const controller = new AbortController();
   let timer;
   const wait = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(), patience); };
@@ -227,7 +227,7 @@ async function download(file, bytes, patience, onBytes, cache) {
   let received = 0;
   wait();
   try {
-    const response = await fetch(file, { signal: controller.signal, cache });
+    const response = await fetch(file, { signal: controller.signal, cache: fresh ? 'reload' : 'no-cache' });
     if (response.status >= 500) throw new Interrupted(`The server answered with error ${response.status}`);
     if (!response.ok) throw new Error(`The sample data is missing (error ${response.status})`);
     for (const reader = response.body.getReader(); ;) {
@@ -253,26 +253,33 @@ async function download(file, bytes, patience, onBytes, cache) {
   return text;
 }
 
+/** The first file also says how big the other two are. */
+function parseCore(text) {
+  try {
+    const core = JSON.parse(text);
+    if (core.bytes.swims && core.bytes.relays) return core;
+  } catch { /* cut short or out of date: both are reported below */ }
+  throw new Interrupted('Only part of the sample data arrived');
+}
+
 /** Load everything. onProgress gets the bytes received and, once known, the bytes expected. */
 export async function loadStore(onProgress, { patience = 10000, pauses = [500, 2000] } = {}) {
   const received = {};
   let total;
-  const get = async (file, bytes) => {
+  const get = async (file, bytes, parse = (text) => text) => {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await download(file, bytes, patience, (n) => {
+        return parse(await download(file, bytes, patience, (n) => {
           received[file] = n;
           onProgress(Object.values(received).reduce((a, b) => a + b, 0), total);
-        }, attempt ? 'reload' : 'default');
+        }, attempt > 0));
       } catch (error) {
         if (!(error instanceof Interrupted) || attempt === pauses.length) throw error;
         await new Promise((done) => { setTimeout(done, pauses[attempt]); });
       }
     }
   };
-  const text = await get('data/core.json');
-  let core;
-  try { core = JSON.parse(text); } catch { throw new Error('The sample data arrived damaged'); }
+  const core = await get('data/core.json', undefined, parseCore);
   const { swims, relays } = core.bytes;
   total = received['data/core.json'] + swims + relays;
   return buildStore(core, ...await Promise.all([get('data/swims.csv', swims), get('data/relays.csv', relays)]));

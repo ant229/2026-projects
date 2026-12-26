@@ -26,20 +26,31 @@ async function request<T>(
   signal: AbortSignal,
   init?: RequestInit,
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  // One controller rather than AbortSignal.any, which Safari only has from 17.4.
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    stop();
+  }, TIMEOUT_MS);
+  signal.addEventListener("abort", stop);
   let reply: Response;
   let text: string;
   try {
-    reply = await fetch(path, { ...init, signal: AbortSignal.any([signal, timeout]) });
+    reply = await fetch(path, { ...init, signal: controller.signal });
     text = await reply.text();
   } catch (cause) {
     if (signal.aborted) throw cause;
     throw new ApiError(
       "unreachable",
-      timeout.aborted
+      timedOut
         ? "No answer came back in 25 seconds. Check your internet connection, then try again."
         : "No answer came back. Check your internet connection, then try again.",
     );
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
   }
   const body = parseJson(text);
   if (reply.ok && body && isExpected(body)) return body;

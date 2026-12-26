@@ -51,6 +51,14 @@ test('a file cut short is an error, never a smaller list of swimmers', async () 
   await assert.rejects(load(), /Only part of the sample data arrived/);
 });
 
+test('an out-of-date or cut-off first file is fetched again, past the cache', async () => {
+  const old = JSON.stringify({ ...JSON.parse(file('data/core.json')), bytes: undefined });
+  for (const bad of [old, file('data/core.json').subarray(0, 5000)]) {
+    serve((name, attempt, { cache }) => (name.includes('core') && cache !== 'reload' ? new Response(bad) : null));
+    assert.equal((await load()).swimCount, store.swimCount);
+  }
+});
+
 test('a Wi-Fi sign-in page is named as one, and is not asked for again', async () => {
   for (const name of ['core', 'swims']) {
     const asked = serve((f) => (f.includes(name) ? new Response('<html>Welcome, guest</html>') : null));
