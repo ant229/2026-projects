@@ -42,7 +42,11 @@ async function askQuestion(question, { save = true } = {}) {
   const previous = ask.filters;
   const read = readQuestion(words, store, previous);
   if (save) remember(words);
-  if (read.open) { location.hash = read.open; return; }
+  if (read.open) {
+    if (ask.reading) ask.skip(); // settle the question being read, or Search would wait on it forever
+    location.hash = read.open;
+    return;
+  }
   Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false, canRetry: false });
   box.value = words;
   const useRules = (readBy) => Object.assign(ask, { filters: clean(read.filters, store), unread: read.unread, readBy, reading: false });
