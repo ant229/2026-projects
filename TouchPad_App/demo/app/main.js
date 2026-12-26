@@ -38,6 +38,7 @@ async function askQuestion(question, { save = true } = {}) {
     return;
   }
   const turn = ++ask.turn;
+  ask.stop?.();
   const previous = ask.filters;
   const read = readQuestion(words, store, previous);
   if (save) remember(words);
@@ -48,21 +49,28 @@ async function askQuestion(question, { save = true } = {}) {
 
   if (!read.unread.length) useRules('rules');
   else {
-    Object.assign(ask, { reading: true, unread: read.unread });
-    ask.skip = () => { ask.turn += 1; useRules('fallback'); show(); };
+    const controller = new AbortController();
+    Object.assign(ask, {
+      reading: true, unread: read.unread, stop: () => controller.abort(),
+      skip: () => { ask.turn += 1; ask.stop(); useRules('fallback'); show(); },
+      retry: () => { ask.filters = previous; askQuestion(words); },
+    });
     showSearch();
     let answer = null;
     let failed = false;
     try {
       const sample = await getSample();
-      if (sample) answer = await askClaude(sample, words, store, previous);
+      if (sample) answer = await askClaude(sample, words, store, previous, { signal: controller.signal });
     } catch (error) {
+      if (turn !== ask.turn) return;
       failed = true;
       console.warn('Claude could not read the question, so the built-in reader was used.', error?.code ?? error?.message);
     }
     if (turn !== ask.turn) return; // a newer question replaced this one
     if (answer) Object.assign(ask, { ...answer, readBy: 'claude', reading: false });
     else Object.assign(useRules('fallback'), { canRetry: failed });
+    if (route().search) show(); // someone who moved to another page while waiting stays there
+    return;
   }
   showSearch();
 }
@@ -75,7 +83,7 @@ function showSearch() {
 // ---------- pages ----------
 
 function route() {
-  const name = decodeURIComponent(location.hash.slice(1)) || 'search';
+  const name = location.hash.slice(1) || 'search';
   const [kind, ...rest] = name.split('-');
   const id = Number(rest[0]);
   if (kind === 'swimmer' && store.swimmerById.has(id)) {
@@ -133,7 +141,7 @@ function onClick(event) {
   if (!at) return;
   if (at.id === 'reload') { load(); return; }
   if ('skip' in at.dataset) { ask.skip(); return; }
-  if ('retry' in at.dataset) { askQuestion(ask.question); return; }
+  if ('retry' in at.dataset) { ask.retry(); return; }
   const { ask: question, chip, star, set, value, more, scroll } = at.dataset;
   if (question) { event.preventDefault(); ask.filters = null; askQuestion(question); } else if (chip) {
     ask.filters = chips(ask.filters, store)[chip].without;
@@ -185,7 +193,10 @@ let kept = null;
 async function load() {
   page.innerHTML = loading;
   try {
-    store = await loadStore((bytes) => { $('loaded').textContent = `Loading sample meets: ${(bytes / 1e6).toFixed(1)} MB`; });
+    store = await loadStore((bytes, total) => {
+      const mb = (n) => (n / 1e6).toFixed(1);
+      $('loaded').textContent = `Loading sample meets: ${mb(bytes)}${total ? ` of ${mb(total)}` : ''} MB`;
+    });
   } catch (error) {
     page.innerHTML = html`<section class="band" role="alert"><h2>The sample data did not load</h2>
       <p class="lead">${error.message.replace(/\.?$/, '.')} Check your connection. Your question is still in the box.</p>
