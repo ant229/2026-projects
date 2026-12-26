@@ -6,7 +6,7 @@ import { readQuestion } from './reader.js';
 import { remember, shortlist, toggleStar } from './saved.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
 import { comparePage, drawVersus, programPage, shortlistPage, shortlistText } from './pages/program.js';
-import { askPanel, EXAMPLES, resultsPage } from './pages/search.js';
+import { askPanel, EXAMPLES, missingPage, resultsPage } from './pages/search.js';
 import { drawProgress, swimmerPage } from './pages/swimmer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,9 +14,10 @@ const page = $('page');
 const box = $('question');
 
 let store;
+let waiting = null; // a question asked before the data arrived
 let view = {}; // the choices made on the current page, such as which event is selected
 const views = new Map(); // so Back returns to a page as it was left
-const ask = { question: EXAMPLES[0], filters: null, unread: [], corrected: [], readBy: 'rules', reading: false, shown: null, turn: 0 };
+const ask = { question: EXAMPLES[0], filters: null, unread: [], corrected: [], readBy: 'rules', reading: false, canRetry: false, shown: null, turn: 0 };
 
 // ---------- asking ----------
 
@@ -30,29 +31,38 @@ const getSample = () => {
 async function askQuestion(question, { save = true } = {}) {
   const words = question.trim().slice(0, 300);
   if (!words) { box.focus(); return; }
+  if (!store) {
+    waiting = words;
+    if ($('queued')) $('queued').textContent = 'Your search will run as soon as the data is here.';
+    else load();
+    return;
+  }
   const turn = ++ask.turn;
   const previous = ask.filters;
   const read = readQuestion(words, store, previous);
   if (save) remember(words);
   if (read.open) { location.hash = read.open; return; }
-  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false });
+  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false, canRetry: false });
   box.value = words;
   const useRules = (readBy) => Object.assign(ask, { filters: clean(read.filters, store), unread: read.unread, readBy, reading: false });
 
   if (!read.unread.length) useRules('rules');
   else {
-    ask.reading = true;
+    Object.assign(ask, { reading: true, unread: read.unread });
+    ask.skip = () => { ask.turn += 1; useRules('fallback'); show(); };
     showSearch();
     let answer = null;
+    let failed = false;
     try {
       const sample = await getSample();
       if (sample) answer = await askClaude(sample, words, store, previous);
     } catch (error) {
+      failed = true;
       console.warn('Claude could not read the question, so the built-in reader was used.', error?.code ?? error?.message);
     }
     if (turn !== ask.turn) return; // a newer question replaced this one
     if (answer) Object.assign(ask, { ...answer, readBy: 'claude', reading: false });
-    else useRules('fallback');
+    else Object.assign(useRules('fallback'), { canRetry: failed });
   }
   showSearch();
 }
@@ -86,6 +96,7 @@ function route() {
   if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
   if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
   if (kind === 'shortlist') return { title: 'Shortlist', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
+  if (['swimmer', 'team', 'meet', 'event', 'compare'].includes(kind)) return { title: 'Not found', body: () => missingPage(kind) };
   return { title: 'Touchpad', nav: 'search', search: true, body: () => resultsPage(store, ask) };
 }
 
@@ -118,8 +129,11 @@ function show() {
 // ---------- clicks and choices ----------
 
 function onClick(event) {
-  const at = event.target.closest('[data-ask],[data-chip],[data-star],[data-set],[data-more],#copy-shortlist');
+  const at = event.target.closest('[data-ask],[data-chip],[data-star],[data-set],[data-more],[data-skip],[data-retry],#reload,#copy-shortlist');
   if (!at) return;
+  if (at.id === 'reload') { load(); return; }
+  if ('skip' in at.dataset) { ask.skip(); return; }
+  if ('retry' in at.dataset) { askQuestion(ask.question); return; }
   const { ask: question, chip, star, set, value, more, scroll } = at.dataset;
   if (question) { event.preventDefault(); ask.filters = null; askQuestion(question); } else if (chip) {
     ask.filters = chips(ask.filters, store)[chip].without;
@@ -165,29 +179,39 @@ function onChange({ target }) {
 
 // ---------- start ----------
 
-async function start(kept) {
+const loading = page.innerHTML;
+let kept = null;
+
+async function load() {
+  page.innerHTML = loading;
   try {
     store = await loadStore((bytes) => { $('loaded').textContent = `Loading sample meets: ${(bytes / 1e6).toFixed(1)} MB`; });
   } catch (error) {
-    page.innerHTML = html`<section class="band" role="alert"><h2>The sample data did not load</h2><p class="lead">${error.message}. Check your connection, then reload the page.</p></section>`;
+    page.innerHTML = html`<section class="band" role="alert"><h2>The sample data did not load</h2>
+      <p class="lead">${error.message.replace(/\.?$/, '.')} Check your connection. Your question is still in the box.</p>
+      <p class="actions"><button class="button" id="reload">Load it again</button></p></section>`;
     return;
   }
-  $('ask').addEventListener('submit', (event) => { event.preventDefault(); askQuestion(box.value); });
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); askQuestion(box.value); }
-  });
-  document.addEventListener('click', onClick);
-  page.addEventListener('change', onChange);
-  addEventListener('hashchange', show);
   if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
   else {
     const first = readQuestion(ask.question, store);
     Object.assign(ask, { filters: clean(first.filters, store), unread: first.unread, corrected: first.corrected });
   }
-  box.value = kept?.typed ?? ask.question;
+  box.value ||= kept?.typed ?? ask.question; // keep anything typed while the data was loading
   show();
+  if (waiting) { ask.filters = null; askQuestion(waiting); waiting = null; }
 }
+
+// These work before the data arrives, so nothing the coach does early is lost.
+$('ask').addEventListener('submit', (event) => { event.preventDefault(); askQuestion(box.value); });
+box.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); askQuestion(box.value); }
+});
+document.addEventListener('click', onClick);
+page.addEventListener('change', onChange);
+addEventListener('hashchange', () => { if (store) show(); });
 
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ question: ask.question, filters: ask.filters, unread: ask.unread, corrected: ask.corrected, readBy: ask.readBy, typed: box.value }));
+const start = (data) => { kept = data; load(); };
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? null);

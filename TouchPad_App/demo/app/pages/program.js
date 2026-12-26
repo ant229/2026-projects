@@ -10,23 +10,22 @@ export function programPage(store, view) {
   const { program, gaps } = store;
   const gender = view.gender ?? 'F';
   const events = Object.keys(program.cuts[gender]);
-  return html`<header class="title"><div><h1>${program.name}</h1><p>Touchpad compares every recruit with this team and the ${program.conference}. Both are invented for the demo. A real coach would load their own.</p></div></header>
+  return html`<header class="title"><div><h1>${program.name}</h1><p>Every recruit is compared with this team and the ${program.conference}. A real coach would load their own.</p></div></header>
     <div class="filters"><label>Team <select id="program-gender" data-view="gender">${options(GENDERS, gender)}</select></label></div>
     <section class="need"><h2>${gaps[gender].length} events need recruits</h2><p class="lead">Fewer than two returning ${people(gender)} would score in these.</p>
-      <div class="gaps">${gaps[gender].map((e) => html`<button data-ask="Uncommitted ${people(gender)} ${clock(program.cuts[gender][e][2])} or faster in the ${eventName(e)}"><b>${eventName(e)}</b><span>Find recruits at ${clock(program.cuts[gender][e][2])} or faster</span></button>`)}</div></section>
+      <div class="gaps">${gaps[gender].map((e) => html`<button data-ask="Uncommitted ${people(gender)} ${clock(program.cuts[gender][e][2])} or faster in the ${eventName(e)}"><b>${eventName(e)}</b> <span>Find recruits at ${clock(program.cuts[gender][e][2])} or faster</span></button>`)}</div></section>
     <section><h2>Returning scorers and conference times</h2><div class="scroll"><table><thead><tr><th>Event</th><th>Returning swimmers who score</th><th class="n">A final</th><th class="n">B final</th><th class="n">C final</th></tr></thead><tbody>
       ${events.map((e) => {
         const scorers = returningScorers(program, gender, e);
         return html`<tr class="${gaps[gender].includes(e) ? 'on' : ''}"><td><b>${eventName(e)}</b></td><td>${scorers.length ? scorers.slice(0, 4).map((r) => `${r.name} ${clock(r.times[e])}`).join(', ') + (scorers.length > 4 ? ` and ${scorers.length - 4} more` : '') : 'None'}</td>${program.cuts[gender][e].map((c) => html`<td class="n">${clock(c)}</td>`)}</tr>`;
-      })}</tbody></table></div><p class="note">Seniors are left out because they graduate. The highlighted events are the gaps used when you ask who fills them.</p></section>`;
+      })}</tbody></table></div><p class="note">Seniors are left out. Events that need recruits are highlighted.</p></section>`;
 }
 
 export function shortlistPage(store, ids, view) {
   const rows = ids.map((id) => store.swimmerById.get(id)).filter(Boolean);
   const picked = (view.picked ?? '').split('-').filter((id) => rows.some((s) => String(s.id) === id));
   if (!rows.length) {
-    return html`<header class="title"><div><h1>Shortlist</h1><p>Star a swimmer in any list and they are saved here, in this browser. You can then compare up to three side by side.</p></div></header>
-      <p><a class="button" href="#search">Find swimmers</a></p>`;
+    return html`<header class="title"><div><h1>Shortlist</h1><p>Star a swimmer in any list to save them here, in this browser. Then compare up to three side by side.</p></div></header>`;
   }
   return html`<header class="title"><div><h1>Shortlist</h1><p>Saved in this browser only. Pick two or three to compare.</p></div></header>
     <table class="stack"><thead><tr><th>Compare</th><th>Swimmer</th><th class="n">Class</th><th>Best events</th><th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
@@ -53,7 +52,7 @@ export function comparePage(store, swimmers, view) {
     ['Interested in', (s) => s.major], ['Height', (s) => height(s.cm)], ['Status', (s) => (s.commit ? `Committed to ${s.commit}` : 'Uncommitted')]];
   return html`<header class="title"><h1>${swimmers.map(fullName).join(' and ')}</h1></header>
     ${event ? html`<section><div class="head"><h2>${eventName(event)} progression</h2><label>Event <select id="compare-event" data-view="event">${shared.map((e) => html`<option value="${e}" ${e === event ? 'selected' : ''}>${eventName(e)}</option>`)}</select></label></div>
-      <p class="legend">${swimmers.map((s, i) => html`<span style="--c:${COLORS[i]}">${fullName(s)}</span>`)}</p><div class="chart" id="versus"></div></section>` : html`<p class="lead">These swimmers have not raced any of the same events.</p>`}
+      <p class="legend">${swimmers.map((s, i) => html`<span class="${i === 2 ? 'dashed' : ''}" style="--c:${COLORS[i]}">${fullName(s)}</span>`)}</p><div class="chart" id="versus"></div></section>` : html`<p class="lead">These swimmers have not raced any of the same events.</p>`}
     <section><h2>Side by side</h2><div class="scroll"><table class="versus"><thead><tr><th></th>${swimmers.map((s) => html`<th>${swimmerLink(s)}</th>`)}</tr></thead><tbody>
       ${facts.map(([name, get]) => html`<tr><td>${name}</td>${swimmers.map((s) => html`<td>${get(s)}</td>`)}</tr>`)}
       ${shared.map((e) => {
@@ -63,7 +62,7 @@ export function comparePage(store, swimmers, view) {
           const final = times[i] && finalFor(store, e, s.g, times[i]);
           return html`<td>${times[i] ? html`${times[i] === best && swimmers.every((x) => x.g === s.g) ? html`<b class="best">${clock(times[i])}</b>` : clock(times[i])}${final ? ` ${final} final` : ''}` : 'No time'}</td>`;
         })}</tr>`;
-      })}</tbody></table></div><p class="note">The faster time in each row is highlighted when the swimmers are the same gender.</p></section>`;
+      })}</tbody></table></div><p class="note">The fastest time is highlighted when everyone is the same gender.</p></section>`;
 }
 
 export function drawVersus(store, host, swimmers, event) {
@@ -79,7 +78,7 @@ export function drawVersus(store, host, swimmers, event) {
       const records = (line?.swims ?? []).filter((x) => x.time < record && (record = x.time));
       const points = records.map((x) => ({ x: Date.parse(x.date), y: x.time, big: true, title: x.meet.name, note: day(x.date) }));
       if (points.length) points.push({ x: Date.parse(store.asOf), y: record, hidden: true });
-      return { name: fullName(swimmers[i]), color: COLORS[i], path: 'step', points };
+      return { name: fullName(swimmers[i]), color: COLORS[i], path: 'step', dashed: i === 2, points };
     }).filter((s) => s.points.length),
   });
 }

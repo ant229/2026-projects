@@ -20,7 +20,7 @@ export function swimmerPage(store, s, view) {
     ['Height', height(s.cm)], ['Status', s.commit ? `Committed to ${s.commit}` : 'Uncommitted'],
   ];
   return html`<header class="title">
-      <div><h1>${fullName(s)}</h1><p>${s.g === 'M' ? 'Men' : 'Women'}, class of ${s.grad}. Best events: ${lines.filter((l) => l.event.endsWith('Y')).slice(0, 3).map((l) => eventName(l.event)).join(', ')}.</p></div>
+      <div><h1>${fullName(s)}</h1><p>${s.g === 'M' ? 'Men' : 'Women'}’s ${lines.filter((l) => l.event.endsWith('Y')).slice(0, 3).map((l) => eventName(l.event)).join(', ')}</p></div>
       <div class="score"><b>${scoreOf(store, s)}</b><span>recruit score<br>average of best 3 events, out of 1,000</span></div>
       ${star(s, true)}
     </header>
@@ -49,7 +49,7 @@ function bestTimes(store, s, lines, current) {
         const final = finalFor(store, l.event, s.g, l.best.time);
         return html`<tr class="${l.event === current ? 'on' : ''}"><td><button class="link" data-set="event" data-value="${l.event}">${eventName(l.event, false)}</button></td>
           <td class="n"><b>${clock(l.best.time)}</b></td><td class="n">${l.drop.season ? change(-l.drop.season) : ''}</td><td class="n">${l.points}</td>
-          ${course === 'Y' && html`<td>${final ? html`<span class="final f${final}">${final} final</span>` : ''}</td>`}</tr>`;
+          ${course === 'Y' && html`<td>${final ? html`<span class="final">${final} final</span>` : ''}</td>`}</tr>`;
       })}</tbody></table></div></div>`;
   };
   return html`<div class="two">${table('Y')}${table('L')}</div>`;
