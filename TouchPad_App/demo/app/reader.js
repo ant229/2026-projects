@@ -325,9 +325,9 @@ export function readQuestion(question, store, previous = null) {
     const stroke = anchor ? 'free' : word && imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word));
     return (total ? [total / 4] : [50, 100]).flatMap((d) => (stroke ? [stroke] : imLegs).map((s) => `${d}-${s}`));
   };
-  take(new RegExp(`(?<![:.\\d])\\b(?:(50|100) )?(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in|for) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, own, word, total, at) => addLegs(medleyLegs(+total || own * 4, word), whole, at));
-  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at, { anyLeg: !word && !anchor }));
-  take(/\b(200|400|800) free(?:style)? relays?(?: (?:leg|split)s?)?\b/g, (whole, total, at) => addLegs([`${total / 4}-free`], whole, at));
+  take(new RegExp(`(?<![:.\\d])\\b(?:(50|100) )?(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in|for) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, own, word, total, at) => addLegs(medleyLegs(+total || own * 4, word), whole, at, { relay: 'medley' }));
+  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at, { relay: 'medley', anyLeg: !word && !anchor }));
+  take(/\b(200|400|800) free(?:style)? relays?(?: (?:leg|split)s?)?\b/g, (whole, total, at) => addLegs([`${total / 4}-free`], whole, at, { relay: 'free' }));
   take(new RegExp(`\\b(50|100|200) (${legWord}) relay(?: (?:leg|split)s?)?\\b`, 'g'), (whole, d, word, at) => addLegs([`${d}-${imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word))}`], whole, at));
   let onRelay = null;
   take(/\b(?:(?:on|in|from|during) (?:a |the |their |any )?)?relays?(?: (?:leg|split)s?)?\b/g, (whole) => { onRelay = whole.trim(); });
@@ -493,7 +493,7 @@ export function readQuestion(question, store, previous = null) {
       joined.push(want);
       continue;
     }
-    const sharesTime = !last.or.length && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
+    const sharesTime = !last.or.length && last.relay === want.relay && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
     if (sharesTime) Object.assign(last, { events: [...last.events, ...want.events], bound: want.bound, under: want.under, atLeast: want.atLeast, splits: want.splits });
     else last.or.push(want);
     last.to = want.to;
@@ -502,7 +502,7 @@ export function readQuestion(question, store, previous = null) {
   const useful = joined.filter((w) => w.bound || w.or.length || !joined.some((o) => o.bound && !o.or.length && o.events.every((e) => w.events.includes(e))));
   const asFilter = (w) => ({
     events: [...new Set(w.events)].map((e) => `${e}-${course}`), under: w.under, atLeast: w.atLeast,
-    final: null, drop: null, finish: null, splits: w.splits, or: w.or.map(asFilter),
+    final: null, drop: null, finish: null, relay: w.relay ?? null, splits: w.splits, or: w.or.map(asFilter),
   });
   f.wants = useful.map(asFilter);
   if (drop) drop.since = since ?? 'season';

@@ -1,9 +1,9 @@
 // The checked search request. Both question readers fill this in; only this file searches.
 
 import {
-  classRank, finalFor, finishRank, lapsOf, lineOf, linesOf, partTime, scoreOf,
+  classRank, finalFor, finishRank, lapsOf, lineOf, linesOf, makeLine, partTime, scoreOf,
 } from './data.js';
-import { clock, day, eventName, fullName, height, people, seconds } from './format.js';
+import { clock, day, eventName, fullName, height, parseEvent, people, seconds } from './format.js';
 
 const LIMITS = { min: 1, usual: 10, max: 50 };
 export const SORTS = ['time', 'drop', 'score', 'gpa', 'finish'];
@@ -41,6 +41,7 @@ function cleanWant(want, store, nested = false) {
       seconds: number(want.drop.seconds, 0.01, 200), percent: number(want.drop.percent, 0.1, 50),
     } : null,
     finish: oneOf(want?.finish, ['strong', 'fast start']),
+    relay: oneOf(want?.relay, ['free', 'medley']),
     splits: splits.filter(Boolean),
     or: nested ? [] : list(want?.or).slice(0, 5).map((w) => cleanWant(w, store, true)).filter(Boolean),
   };
@@ -95,10 +96,17 @@ function withSplits(line, want) {
   return found && { ...line, split: found };
 }
 
+/** Only the legs swum on one kind of relay: a 50 free can be on a free relay or end a medley relay. */
+function onRelay(store, line, relay) {
+  if (!relay) return line;
+  const legs = line.swims.filter((s) => s.relay?.includes(`-${relay}-relay`));
+  return legs.length ? makeLine(store, line.event, legs) : null;
+}
+
 /** Every line that satisfies one want, leaving its alternatives aside. */
 function matching(store, swimmer, want) {
   const lines = want.events.length
-    ? want.events.map((e) => lineOf(store, swimmer, e)).filter(Boolean)
+    ? want.events.map((e) => lineOf(store, swimmer, e)).filter(Boolean).map((line) => onRelay(store, line, want.relay)).filter(Boolean)
     : linesOf(store, swimmer);
   const timed = want.splits?.length ? lines.map((line) => withSplits(line, want)).filter(Boolean)
     : lines.filter(({ best }) => !(want.under && best.time >= want.under) && !(want.atLeast && best.time < want.atLeast));
@@ -225,6 +233,9 @@ function limitText({ under, atLeast }) {
 }
 export function describeWant(want) {
   const pieces = [eventList(want.events)];
+  // Only a free leg can be on either kind of relay, so only there does the kind need saying.
+  const freeLegs = want.relay ? want.events.filter((e) => e.includes('-free-leg')) : [];
+  if (freeLegs.length) pieces.push(freeLegs.map((e) => `${4 * parseEvent(e).distance} ${want.relay} relay`).join(' or '));
   if (limitText(want)) pieces.push(limitText(want));
   for (const split of want.splits) pieces.push([partName(split), limitText(split)].filter(Boolean).join(' '));
   if (want.final) pieces.push(want.final === 'C' ? 'scores at our conference meet' : `makes our conference ${want.final} final`);

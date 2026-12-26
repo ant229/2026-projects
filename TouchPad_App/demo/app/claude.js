@@ -31,6 +31,7 @@ Filters, all optional; leave out what the coach did not ask for:
   - events: any of these ids counts. [] means any event. Ids: ${store.events.join(', ')}
     Y is short course yards, the default. L is long course meters, only when the coach says so.
     Relay legs, only when the coach says relay: ${store.legEvents.join(', ')}. A leg in the 200 relays is a 50, in the 400s a 100, in the 800 a 200
+  - relay: "free" or "medley", when the coach names the kind of relay
   - under, atLeast: times in HUNDREDTHS of a second. 1:45.00 is 10500. "Under" excludes the time itself; for "1:45 or faster" use 10501
   - splits: a list of parts of the race, for "second 50 of a 100 breast" and the like. One race must meet them all. Each is {"which": 1, 2, 3... or "last", "size": 50, 100 or another multiple of 50, or "half", or "im leg", "under": hundredths, "atLeast": hundredths}.
     Put the split's time here, not in the want's own under, which is for the whole race. For the fastest split with no limit, leave its times out. "im leg" is one stroke of an IM: which 1 is fly, 2 back, 3 breast, 4 free. 25s are not recorded

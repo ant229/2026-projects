@@ -10,7 +10,7 @@ import { store } from './helpers.js';
 const SCRIPT = [
   ['Uncommitted women under 1:55 in the 200 free who dropped 2 seconds this season', 10, 'Leona Hartsong'],
   ['Men under 29.5 in the second 50 of a 100 breaststroke', 5, 'Luca Ravensholt'],
-  ['2027 women who split under 23.5 on the 200 free relay', 4, 'Vera Umberton'],
+  ['2027 women who split under 23.5 on the 200 free relay', 3, 'Vera Umberton'],
   ['Uncommitted 2027 women with a last 50 under 28 in the 200 free who dropped 4 seconds this season', 1, 'Ivy Rutherglen'],
 ];
 for (const [question, count, first] of SCRIPT) {

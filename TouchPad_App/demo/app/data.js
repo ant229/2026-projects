@@ -46,28 +46,28 @@ export function buildStore(core, swimsCsv, relaysCsv) {
 
 const fastest = (swims) => swims.reduce((best, s) => (!best || s.time < best.time ? s : best), null);
 
-/** One "line" per swimmer and event: every legal swim in date order, and how the best time moved. */
-function buildLines(store) {
+/** One swimmer's legal swims in one event, in date order, and how the best time moved. */
+export function makeLine(store, event, list) {
+  const best = fastest(list);
+  const dropSince = (start) => {
+    const before = fastest(list.filter((s) => s.date < start));
+    return before && best.date >= start ? before.time - best.time : 0;
+  };
+  const first = fastest(list.filter((s) => seasonOf(s.date) === seasonOf(list[0].date)));
   const seasonStart = `${seasonOf(store.asOf)}-09-01`;
   const yearAgo = `${Number(store.asOf.slice(0, 4)) - 1}${store.asOf.slice(4)}`;
+  return {
+    event, swims: list, best, points: points(store, best),
+    drop: { season: dropSince(seasonStart), year: dropSince(yearAgo), career: first.time - best.time },
+    fade: fade(list),
+  };
+}
+
+function buildLines(store) {
   const linesFrom = (swims) => {
     const events = new Map();
     for (const swim of swims) if (swim.place) push(events, swim.event, swim);
-    const lines = new Map();
-    for (const [event, list] of events) {
-      const best = fastest(list);
-      const dropSince = (start) => {
-        const before = fastest(list.filter((s) => s.date < start));
-        return before && best.date >= start ? before.time - best.time : 0;
-      };
-      const first = fastest(list.filter((s) => seasonOf(s.date) === seasonOf(list[0].date)));
-      lines.set(event, {
-        event, swims: list, best, points: points(store, best),
-        drop: { season: dropSince(seasonStart), year: dropSince(yearAgo), career: first.time - best.time },
-        fade: fade(list),
-      });
-    }
-    return lines;
+    return new Map([...events].map(([event, list]) => [event, makeLine(store, event, list)]));
   };
   // Relay legs are kept apart: most have a rolling start, so they are not comparable with races.
   for (const [id, relays] of store.relaysOfSwimmer) store.legs.set(id, linesFrom(relays.map((r) => legSwim(store, id, r))));
