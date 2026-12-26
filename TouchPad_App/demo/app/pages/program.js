@@ -13,7 +13,7 @@ export function programPage(store, view) {
   return html`<header class="title"><div><h1>${program.name}</h1><p>Touchpad compares every recruit with this team and the ${program.conference}. Both are invented for the demo. A real coach would load their own.</p></div></header>
     <div class="filters"><label>Team <select id="program-gender" data-view="gender">${options(GENDERS, gender)}</select></label></div>
     <section class="need"><h2>${gaps[gender].length} events need recruits</h2><p class="lead">Fewer than two returning ${people(gender)} would score in these.</p>
-      <div class="gaps">${gaps[gender].map((e) => html`<button data-ask="Uncommitted ${people(gender)} who would score in the ${eventName(e)} at our conference meet"><b>${eventName(e)}</b><span>Find recruits who score</span></button>`)}</div></section>
+      <div class="gaps">${gaps[gender].map((e) => html`<button data-ask="Uncommitted ${people(gender)} ${clock(program.cuts[gender][e][2])} or faster in the ${eventName(e)}"><b>${eventName(e)}</b><span>Find recruits at ${clock(program.cuts[gender][e][2])} or faster</span></button>`)}</div></section>
     <section><h2>Returning scorers and conference times</h2><div class="scroll"><table><thead><tr><th>Event</th><th>Returning swimmers who score</th><th class="n">A final</th><th class="n">B final</th><th class="n">C final</th></tr></thead><tbody>
       ${events.map((e) => {
         const scorers = returningScorers(program, gender, e);

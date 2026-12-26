@@ -4,13 +4,14 @@ import { clock, count, day, eventName, html } from '../format.js';
 import { recent } from '../saved.js';
 import { options, star, swimmerLink } from './shared.js';
 
+// Coaches ask for exact things, so every example has numbers in it.
 export const EXAMPLES = [
-  'Uncommitted women under 1:55 in the 200 free who dropped time this season',
-  'Swimmers who split faster than 29.5 in their second 50 of a 100 breaststroke',
-  'Who fills our gaps? GPA 3.5 or higher',
-  'Junior men under 48 in the 100 free',
-  'Women who close hard in the 500 free',
-  'Biggest time drops in the 100 fly, class of 2029',
+  'Uncommitted women under 1:55 in the 200 free who dropped 2 seconds this season',
+  'Men under 29.5 in the second 50 of a 100 breaststroke',
+  'Class of 2028 men under 48 in the 100 free',
+  'Texas or Florida men under 21.5 in the 50 free',
+  'Women under 2:08 in the 200 IM with a breast leg under 38',
+  'Uncommitted men under 4:40 in the 500 free, GPA 3.5 or higher',
 ];
 const PAGE = 25;
 const SORT_NAMES = { time: 'Fastest', points: 'Strongest times', similar: 'Closest match', finish: 'Strongest finish', drop: 'Biggest drop', score: 'Recruit score', gpa: 'GPA' };
