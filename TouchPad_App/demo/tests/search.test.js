@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askClaude } from '../app/claude.js';
 import { lineOf, similarSplits } from '../app/data.js';
-import { chips, clean, search } from '../app/filters.js';
+import { chips, clean, droppedWants, search } from '../app/filters.js';
 import { clock, fullName, readClock } from '../app/format.js';
 import { readQuestion } from '../app/reader.js';
 import { store } from './helpers.js';
@@ -23,6 +23,13 @@ const QUESTIONS = {
   'Texas or Florida sprinters under 21.5 in the 50 free, at least 6\'2"': ['FL, TX', '50 free, under 21.50', '6\'2" or taller'],
   '100 or 200 back, dropped at least 2% in the last year': ['100 back or 200 back, dropped at least 2% in the last 12 months'],
   '200 IM between 1:50 and 1:55': ['200 IM, from 1:50.00 to under 1:55.00'],
+  'Men who dropped at least 1.5 seconds in the 100 breast in the last 12 months': ['Men', '100 breast, dropped at least 1.50 s in the last 12 months'],
+  'biggest drop 100 free women': ['Women', '100 free, dropped time this season'],
+  'men who dropped 60 seconds in the 1650': ['Men', '1650 free, dropped at least 60.00 s this season'],
+  'men 200 fly 1:48-1:52': ['Men', '200 fly, from 1:48.00 to under 1:52.00'],
+  'women 100 back 55.5 to 57.5': ['Women', '100 back, from 55.50 to under 57.50'],
+  'Women between 1:55 and 1:50 in the 200 free': ['Women', '200 free, from 1:50.00 to under 1:55.00'],
+  'Girls who have gone 2:00.5 in the 200 back': ['Women', '200 back, 2:00.50 or faster'],
   '2:05 or faster 200 breast boys': ['Men', '200 breast, 2:05.00 or faster'],
   'long course 400 free under 4:10': ['400 free LCM, under 4:10.00'],
   '500 free under 4:50, 200 free under 1:45 and uncommitted': ['500 free, under 4:50.00', '200 free, under 1:45.00', 'Uncommitted'],
@@ -58,11 +65,11 @@ const SPLITS = {
   'last 100 of the 500 free under 55': ['500 free, last 100 under 55.00'],
   '50 free relay splits under 21 men': ['Men', '50 free relay leg, under 21.00'],
   'women who split under 24 on a relay in the 50 free': ['Women', '50 free relay leg, under 24.00'],
-  'fastest 200 free relay legs': ['50 free relay leg'],
+  'fastest 200 free relay legs': ['50 free relay leg, 200 free relay'],
   'breast leg of the 200 medley relay under 27': ['50 breast relay leg, under 27.00'],
-  'men who split 45 in the 400 free relay': ['Men', '100 free relay leg, 45.00 or faster'],
+  'men who split 45 in the 400 free relay': ['Men', '100 free relay leg, 400 free relay, 45.00 or faster'],
   'women who can go 27 on a 50 breaststroke relay leg': ['Women', '50 breast relay leg, 27.00 or faster'],
-  'someone to anchor our 400 medley relay': ['100 free relay leg'],
+  'someone to anchor our 400 medley relay': ['100 free relay leg, 400 medley relay'],
   'whose second half of the 200 breast is under 1:10': ['200 breast, second half under 1:10.00'],
   'Uncommitted women who would score in the 100 back at our conference meet': ['Women', '100 back, scores at our conference meet', 'Uncommitted'],
   'second 50 of a 100 breast women under 33': ['Women', '100 breast, second 50 under 33.00'],
@@ -303,6 +310,43 @@ test("Claude's answer is checked before it is used", async () => {
   assert.deepEqual(chips(loose.filters, store).map((c) => c.words), ['Women', '100 fly, under 55.00']);
   assert.deepEqual(loose.unread, ['a time with no event']);
   await assert.rejects(askClaude(sample('sorry'), 'q', store, null));
+});
+
+test('a free relay question never counts the last leg of a medley relay', () => {
+  const swims = (question) => search(store, words(question).filters).rows.map((r) => r.matches[0].best);
+  const free = swims('women under 24 on the 200 free relay');
+  const medley = swims('women under 24 anchoring the 200 medley relay');
+  assert.ok(free.length && free.every((s) => s.relay === '200-free-relay-Y'));
+  assert.ok(medley.length && medley.every((s) => s.relay === '200-medley-relay-Y'));
+});
+
+test('either kind of relay shares one time', () => {
+  for (const question of ['women 200 free relay or 200 medley relay free leg under 24', 'women who anchor a 200 medley relay or swim a 200 free relay under 24']) {
+    const { filters, unread } = words(question);
+    assert.deepEqual(unread, []);
+    const { rows } = search(store, filters);
+    assert.equal(rows.length, 32);
+    assert.ok(rows.every((r) => r.matches[0].best.time < 2400));
+  }
+});
+
+test('a relay from Claude that no event can match is reported, never dropped', () => {
+  for (const events of [[], ['100-free-Y'], ['50-breast-leg-Y']]) {
+    const raw = { gender: 'F', wants: [{ events, relay: 'free' }] };
+    assert.deepEqual(clean(raw, store).wants, []);
+    assert.deepEqual(droppedWants(raw, store), ['a relay with no matching leg']);
+  }
+});
+
+test('an improvement from one time to another is reported, not read as a range', () => {
+  const read = words('Men who dropped from 1:45 to 1:40 in the 200 free');
+  assert.deepEqual(read.chips, ['Men', '200 free, dropped time this season']);
+  assert.match(read.unread.join(), /from 1:45 to 1:40/);
+  for (const [verb, pair] of [['went', '1:45 to 1:40'], ['went', '2:05.5 to 1:59'], ['swam', '48.5 to 46.5'], ['have gone', '1:45 to 1:40']]) {
+    const spoken = words(`men who ${verb} ${pair} in the 200 free`);
+    assert.deepEqual(spoken.chips, ['Men', '200 free']);
+    assert.match(spoken.unread.join(), new RegExp(pair));
+  }
 });
 
 test('sample data hangs together', () => {

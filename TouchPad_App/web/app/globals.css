@@ -1,9 +1,9 @@
 :root {
-  --pad: #ffd21f;
-  --ink: #0d1216;
-  --ink-soft: #4b5760;
-  --line: #cfd6da;
-  --water: #0a5fae;
+  --pad: #1169ac;
+  --ink: #0e1317;
+  --ink-soft: #53606b;
+  --line: #cdd5db;
+  --water: #0f5f9c;
   --alert: #b3261e;
   --gutter: clamp(1.25rem, 5vw, 4rem);
   --wide: 80rem;
@@ -63,10 +63,11 @@ a {
   white-space: nowrap;
 }
 
-/* The pad: the yellow timing pad on a pool wall, with its black cross. The search bar is the
+/* The pad: a timing pad on a pool wall, with its black cross. The search bar is the
    cross's arm, and the Search button sits where a swimmer would touch. */
 .pad {
   background: var(--pad);
+  color: #fff;
   overflow: hidden;
 }
 
@@ -156,7 +157,7 @@ h1 {
   margin: 0.625rem;
   border: 0;
   border-radius: 0;
-  background: var(--pad);
+  background: #fff;
   color: var(--ink);
   font-size: 1.25rem;
   font-weight: 750;
@@ -164,7 +165,7 @@ h1 {
 }
 
 .ask-bar button:hover {
-  background: #fff;
+  background: #e8ecef;
 }
 
 .ask-bar button:active {
@@ -317,7 +318,6 @@ main {
 
 .notice[data-kind="rate_limited"] {
   border-color: var(--pad);
-  background: var(--pad);
 }
 
 .notice h2 {

@@ -1,7 +1,10 @@
 // The shortlist and recent questions, kept in this browser only.
 
 function load(key) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; }
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : [];
+  } catch { return []; } // blocked storage or a damaged entry: start empty
 }
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private browsing: keep it for this visit */ }

@@ -39,7 +39,7 @@ you your they them their he she his her it its to of for from in on at by as int
 have has had having get got gets getting find show give list see search look looking want wants wanted need needs needed like me please any some all every
 each both either other people person persons kid kids swimmer swimmers recruit recruits recruiting prospect prospects athlete athletes student students
 best good great strong top fast faster fastest quick quickest right now currently today there here what what's whats where when how many much one ones
-swim swims swimming swam race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
+swim swims swimming swam gone race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
 team program interested study studying major majoring still only just let's lets out more most least about around already really very class grade
 their under over sorted sort order rank ranked ranking first anyone someone somebody everybody everyone who's whos personal record pr pb prs bests career`.split(/\s+/));
 
@@ -212,7 +212,7 @@ export function readQuestion(question, store, previous = null) {
   // One part cannot be compared with another.
   const than = '(?:\\d+(?:\\.\\d+)? (?:sec(?:ond)?s?) )?(?:faster|quicker|slower|better|lower) than|as (?:fast|quick) as';
   take(new RegExp(`\\b(?:${than}) (?:(?:the|their|her|his|its) )?(?:${Object.keys(nth).join('|')})\\b(?: (?:half|one|\\d{2,3}s?))?`, 'g'), (whole) => { unread.push(whole); });
-  take(new RegExp(`\\b(?<!\\d (?=back))(${Object.keys(nth).join('|')}) (\\d{2,3})(?:s\\b|\\b)(?: ?(?:yards?|yds?|meters?|m|y)\\b)?(?: splits?\\b)?(?!\\s*(?:${strokeWord}|swimmers?|recruits?|names?|results?|people|kids|athletes|wom[ae]n|m[ae]n|girls?|boys?|\\0)(?:\\b|\\0))`, 'g'), (whole, word, size, at) => {
+  take(new RegExp(`\\b(?<!\\d (?=back))(${Object.keys(nth).join('|')}) (\\d{2,3})(?:s\\b|\\b)(?: ?(?:yards?|yds?|meters?|m|y)\\b)?(?: splits?\\b)?(?!\\s*(?:${strokeWord}|months?|weeks?|days?|years?|swimmers?|recruits?|names?|results?|people|kids|athletes|wom[ae]n|m[ae]n|girls?|boys?|\\0)(?:\\b|\\0))`, 'g'), (whole, word, size, at) => {
     if (size % 50) { unread.push(`${whole.trim()} (splits are recorded every 50)`); return undefined; }
     return addPortion(nth[word], +size, at, whole.length);
   });
@@ -247,7 +247,11 @@ export function readQuestion(question, store, previous = null) {
   take(/\b(?:(?:in|over|during) )?(?:this|the current) (?:season|year)\b|\bso far\b|\brecently\b|\blately\b|\bsince (?:last (?:season|summer|year)|september)\b/g, () => { since = 'season'; });
   take(/\b(?:in |over |during |within )?(?:the )?(?:last|past) (?:12 months|year|twelve months)\b|\byear over year\b/g, () => { since = 'year'; });
   take(/\b(?:over|during|across|in) (?:their|the) (?:whole )?careers?\b|\ball[- ]time\b/g, () => { since = 'career'; });
-  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*(\d+(?:\.\d+)?\s*(?:%|percent\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?/g, (whole, size) => { drop = dropSize(size); });
+  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*(\d+(?:\.\d+)?\s*(?:%|percent\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?/g, (whole, size) => {
+    if (/^(?:[5-9]\d|\d{3,})$/.test(size.trim())) return false; // "biggest drop 100 free": a distance, not 100 seconds
+    drop = dropSize(size);
+    return undefined;
+  });
   take(/\b(?:(?:the )?(?:biggest|largest|best|most|big|huge|fast|quickly|rapidly|really|a lot of|lots of) )?(?:time[- ]?)?(?:drop(?:s|ped|pers?|ping)?|improv(?:ed|ing|es?|ements?|ers?))(?: (?:the )?(?:most|quickly|rapidly|fast|a lot|(?:their )?times?))?(?: time)?\b/g, () => { drop ??= {}; });
   take(/\b(?:getting faster|on the rise|trending(?: up)?|breakout|breaking out|late bloomers?|momentum)\b/g, () => { drop ??= {}; });
   if (drop) f.sort = 'drop';
@@ -271,7 +275,19 @@ export function readQuestion(question, store, previous = null) {
     if (Object.values(limits).some((v) => v === null)) return false;
     times.push({ ...limits, at, end: at + whole.length });
   };
-  take(new RegExp(`\\b(?:between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, a, b, at) => addTime({ atLeast: readClock(a), under: readClock(b) }, whole, at));
+  const improvement = (whole) => { unread.push(`${whole} (drops can be searched by size, such as "dropped 5 seconds")`); };
+  take(new RegExp(`\\b(between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, word, a, b, at) => {
+    const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
+    // "From 1:45 to 1:40" is one swimmer's improvement, not a range.
+    if (word === 'from' && low !== readClock(a)) return improvement(whole);
+    return addTime({ atLeast: low, under: high }, whole, at);
+  });
+  // "200 fly 1:48-1:52". A colon or point is needed, so "200-400" stays two distances.
+  take(new RegExp(`(?<![:.\\d])(?=\\d+[:.])${T}\\s*(?:to|-)\\s*${T}(?![\\d:%])`, 'g'), (whole, a, b, at) => {
+    const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
+    if (low !== readClock(a) && /\b(?:went|gone|go(?:es|ing)?|swam|swum|swims?|dropp?(?:ed|ing|s)?|improved|cut)(?: \w+)?\s+$/i.test(original.slice(0, at))) return improvement(whole);
+    return addTime({ atLeast: low, under: high }, whole, at);
+  });
   take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:faster|under|better|quicker|below)\\b(?!\\s+\\d)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   take(new RegExp(`\\b(?:slower than|over|above|at least)\\s+(?:a\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ atLeast: readClock(a) }, whole, at));
   take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));
@@ -315,9 +331,9 @@ export function readQuestion(question, store, previous = null) {
     const stroke = anchor ? 'free' : word && imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word));
     return (total ? [total / 4] : [50, 100]).flatMap((d) => (stroke ? [stroke] : imLegs).map((s) => `${d}-${s}`));
   };
-  take(new RegExp(`(?<![:.\\d])\\b(?:(50|100) )?(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in|for) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, own, word, total, at) => addLegs(medleyLegs(+total || own * 4, word), whole, at));
-  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at, { anyLeg: !word && !anchor }));
-  take(/\b(200|400|800) free(?:style)? relays?(?: (?:leg|split)s?)?\b/g, (whole, total, at) => addLegs([`${total / 4}-free`], whole, at));
+  take(new RegExp(`(?<![:.\\d])\\b(?:(50|100) )?(${legWord})(?: (?:leg|split)s?)?[\\s\\0]+(?:of|on|in|for) (?:(?:the|a|an|their|our) )?(?:(200|400) )?medley relays?\\b`, 'g'), (whole, own, word, total, at) => addLegs(medleyLegs(+total || own * 4, word), whole, at, { relay: 'medley' }));
+  take(new RegExp(`\\b(?:(200|400) )?medley relays?(?: (?:(${legWord}) )?(?:leg|split)s?)?\\b`, 'g'), (whole, total, word, at) => addLegs(medleyLegs(+total, word), whole, at, { relay: 'medley', anyLeg: !word && !anchor }));
+  take(/\b(200|400|800) free(?:style)? relays?(?: (?:leg|split)s?)?\b/g, (whole, total, at) => addLegs([`${total / 4}-free`], whole, at, { relay: 'free' }));
   take(new RegExp(`\\b(50|100|200) (${legWord}) relay(?: (?:leg|split)s?)?\\b`, 'g'), (whole, d, word, at) => addLegs([`${d}-${imLegs.find((s) => new RegExp(`^(?:${STROKE_WORDS.find(([k]) => k === s)[1]})$`).test(word))}`], whole, at));
   let onRelay = null;
   take(/\b(?:(?:on|in|from|during) (?:a |the |their |any )?)?relays?(?: (?:leg|split)s?)?\b/g, (whole) => { onRelay = whole.trim(); });
@@ -483,16 +499,22 @@ export function readQuestion(question, store, previous = null) {
       joined.push(want);
       continue;
     }
-    const sharesTime = !last.or.length && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
-    if (sharesTime) Object.assign(last, { events: [...last.events, ...want.events], bound: want.bound, under: want.under, atLeast: want.atLeast, splits: want.splits });
-    else last.or.push(want);
+    const sameRelay = last.relay === want.relay;
+    const sharesTime = !last.or.length && (sameRelay || distancesOf(last) === distancesOf(want)) && !last.bound && (!want.bound || distancesOf(last) === distancesOf(want));
+    if (sharesTime) {
+      Object.assign(last, {
+        events: [...last.events, ...want.events],
+        relay: last.relay && want.relay && !sameRelay ? null : last.relay ?? want.relay, // both kinds asked for: either will do
+        bound: want.bound, under: want.under, atLeast: want.atLeast, splits: want.splits,
+      });
+    } else last.or.push(want);
     last.to = want.to;
   }
   // "Sprinters under 21 in the 50 free": the group word adds nothing once one of its events has a time.
   const useful = joined.filter((w) => w.bound || w.or.length || !joined.some((o) => o.bound && !o.or.length && o.events.every((e) => w.events.includes(e))));
   const asFilter = (w) => ({
     events: [...new Set(w.events)].map((e) => `${e}-${course}`), under: w.under, atLeast: w.atLeast,
-    final: null, drop: null, finish: null, splits: w.splits, or: w.or.map(asFilter),
+    final: null, drop: null, finish: null, relay: w.relay ?? null, splits: w.splits, or: w.or.map(asFilter),
   });
   f.wants = useful.map(asFilter);
   if (drop) drop.since = since ?? 'season';

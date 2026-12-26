@@ -64,6 +64,14 @@ def test_rate_limit(client):
     assert (response.status_code, response.json()) == (429, example("error_rate_limited"))
 
 
+def test_info_has_its_own_rate_limit(client):
+    for _ in range(120):
+        assert client.get("/api/info").status_code == 200
+    response = client.get("/api/info")
+    assert (response.status_code, response.json()) == (429, example("error_rate_limited"))
+    assert ask(client, "top 5").status_code == 200
+
+
 def test_rate_limit_lifts_after_a_minute():
     now = [0.0]
     limiter = RateLimiter(2, clock=lambda: now[0])

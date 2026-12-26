@@ -410,10 +410,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     public_meets = [{k: v for k, v in m.items() if k not in ("scope", "taper")} for m in meets]
     program = make_program()
-    (OUT / "core.json").write_text(
-        f'{{"asOf":"{AS_OF}",\n"regions":{json.dumps(STATES)},\n"reference":{json.dumps(REFERENCE)},\n'
-        f'"teams":{lines(teams)},\n"meets":{lines(public_meets)},\n"swimmers":{lines([p for p, _ in people])},\n'
-        f'"program":{json.dumps(program, ensure_ascii=False)}}}\n')
+    sizes = {}  # lets the page notice a file that arrived incomplete
     for name, header, rows in [
         ("swims", "swimmer,meet,event,round,day,heat,lane,place,seed,time,splits", swims),
         ("relays", "meet,event,gender,team,place,time,swimmers,legs", relays),
@@ -422,6 +419,11 @@ def main():
             writer = csv.writer(file, lineterminator="\n")
             writer.writerow(header.split(","))
             writer.writerows(rows)
+        sizes[name] = (OUT / f"{name}.csv").stat().st_size
+    (OUT / "core.json").write_text(
+        f'{{"asOf":"{AS_OF}",\n"bytes":{json.dumps(sizes)},\n"regions":{json.dumps(STATES)},\n"reference":{json.dumps(REFERENCE)},\n'
+        f'"teams":{lines(teams)},\n"meets":{lines(public_meets)},\n"swimmers":{lines([p for p, _ in people])},\n'
+        f'"program":{json.dumps(program, ensure_ascii=False)}}}\n')
     print(f"{len(people)} swimmers, {len(teams)} teams, {len(meets)} meets, {len(swims)} swims, {len(relays)} relays")
 
 

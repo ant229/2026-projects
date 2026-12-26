@@ -40,5 +40,10 @@ export function useSearch() {
     }
   }
 
-  return { state, run };
+  function cancel() {
+    running.current?.abort();
+    setState({ status: "idle" });
+  }
+
+  return { state, run, cancel };
 }

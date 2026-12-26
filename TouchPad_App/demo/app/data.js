@@ -46,28 +46,28 @@ export function buildStore(core, swimsCsv, relaysCsv) {
 
 const fastest = (swims) => swims.reduce((best, s) => (!best || s.time < best.time ? s : best), null);
 
-/** One "line" per swimmer and event: every legal swim in date order, and how the best time moved. */
-function buildLines(store) {
+/** One swimmer's legal swims in one event, in date order, and how the best time moved. */
+export function makeLine(store, event, list) {
+  const best = fastest(list);
+  const dropSince = (start) => {
+    const before = fastest(list.filter((s) => s.date < start));
+    return before && best.date >= start ? before.time - best.time : 0;
+  };
+  const first = fastest(list.filter((s) => seasonOf(s.date) === seasonOf(list[0].date)));
   const seasonStart = `${seasonOf(store.asOf)}-09-01`;
   const yearAgo = `${Number(store.asOf.slice(0, 4)) - 1}${store.asOf.slice(4)}`;
+  return {
+    event, swims: list, best, points: points(store, best),
+    drop: { season: dropSince(seasonStart), year: dropSince(yearAgo), career: first.time - best.time },
+    fade: fade(list),
+  };
+}
+
+function buildLines(store) {
   const linesFrom = (swims) => {
     const events = new Map();
     for (const swim of swims) if (swim.place) push(events, swim.event, swim);
-    const lines = new Map();
-    for (const [event, list] of events) {
-      const best = fastest(list);
-      const dropSince = (start) => {
-        const before = fastest(list.filter((s) => s.date < start));
-        return before && best.date >= start ? before.time - best.time : 0;
-      };
-      const first = fastest(list.filter((s) => seasonOf(s.date) === seasonOf(list[0].date)));
-      lines.set(event, {
-        event, swims: list, best, points: points(store, best),
-        drop: { season: dropSince(seasonStart), year: dropSince(yearAgo), career: first.time - best.time },
-        fade: fade(list),
-      });
-    }
-    return lines;
+    return new Map([...events].map(([event, list]) => [event, makeLine(store, event, list)]));
   };
   // Relay legs are kept apart: most have a rolling start, so they are not comparable with races.
   for (const [id, relays] of store.relaysOfSwimmer) store.legs.set(id, linesFrom(relays.map((r) => legSwim(store, id, r))));
@@ -213,21 +213,74 @@ function findGaps(program) {
   return gaps;
 }
 
-export async function loadStore(onProgress) {
-  const files = ['data/core.json', 'data/swims.csv', 'data/relays.csv'];
-  const received = files.map(() => 0);
-  const texts = await Promise.all(files.map(async (file, i) => {
-    const response = await fetch(file);
-    if (!response.ok) throw new Error(`${file} answered ${response.status}`);
-    const chunks = [];
+// ---------- loading ----------
+
+/** A problem worth trying again without being asked. */
+class Interrupted extends Error {}
+
+/** Read one file, giving up when nothing arrives for `patience` milliseconds. */
+async function download(file, bytes, patience, onBytes, fresh) {
+  const controller = new AbortController();
+  let timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(), patience); };
+  const chunks = [];
+  let received = 0;
+  wait();
+  try {
+    const response = await fetch(file, { signal: controller.signal, cache: fresh ? 'reload' : 'no-cache' });
+    if (response.status >= 500) throw new Interrupted(`The server answered with error ${response.status}`);
+    if (!response.ok) throw new Error(`The sample data is missing (error ${response.status})`);
     for (const reader = response.body.getReader(); ;) {
       const { done, value } = await reader.read();
       if (done) break;
+      wait();
       chunks.push(value);
-      received[i] += value.length;
-      onProgress(received.reduce((a, b) => a + b, 0));
+      received += value.length;
+      onBytes(received);
     }
-    return new Blob(chunks).text();
-  }));
-  return buildStore(JSON.parse(texts[0]), texts[1], texts[2]);
+  } catch (error) {
+    if (controller.signal.aborted) throw new Interrupted('The sample data stopped arriving');
+    // The browser reports a lost connection as a TypeError.
+    throw error instanceof TypeError ? new Interrupted('The sample data could not be reached') : error;
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = await new Blob(chunks).text();
+  // Hotel and campus Wi-Fi can answer any address with their own sign-in page.
+  if (/^\s*</.test(text)) throw new Error('A web page arrived instead of the sample data. This Wi-Fi may need you to sign in');
+  // Half a file would still search, and wrongly report that nobody fits.
+  if (bytes && received !== bytes) throw new Interrupted('Only part of the sample data arrived');
+  return text;
+}
+
+/** The first file also says how big the other two are. */
+function parseCore(text) {
+  try {
+    const core = JSON.parse(text);
+    if (core.bytes.swims && core.bytes.relays) return core;
+  } catch { /* cut short or out of date: both are reported below */ }
+  throw new Interrupted('Only part of the sample data arrived');
+}
+
+/** Load everything. onProgress gets the bytes received and, once known, the bytes expected. */
+export async function loadStore(onProgress, { patience = 10000, pauses = [500, 2000] } = {}) {
+  const received = {};
+  let total;
+  const get = async (file, bytes, parse = (text) => text) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return parse(await download(file, bytes, patience, (n) => {
+          received[file] = n;
+          onProgress(Object.values(received).reduce((a, b) => a + b, 0), total);
+        }, attempt > 0));
+      } catch (error) {
+        if (!(error instanceof Interrupted) || attempt === pauses.length) throw error;
+        await new Promise((done) => { setTimeout(done, pauses[attempt]); });
+      }
+    }
+  };
+  const core = await get('data/core.json', undefined, parseCore);
+  const { swims, relays } = core.bytes;
+  total = received['data/core.json'] + swims + relays;
+  return buildStore(core, ...await Promise.all([get('data/swims.csv', swims), get('data/relays.csv', relays)]));
 }

@@ -146,6 +146,32 @@ test("a reply that isn't in the agreed shape doesn't blame the visitor's connect
   expect(alert.textContent).not.toContain("internet");
 });
 
+test("a Wi-Fi sign-in page is a connection problem", async () => {
+  searchReply = async () => new Response("<html>Welcome, guest</html>");
+  await ask("fastest otters");
+  expect((await screen.findByRole("alert")).textContent).toContain("need you to sign in");
+});
+
+test("JSON in some other shape is an error, not a crash", async () => {
+  searchReply = json({ hello: "world" });
+  infoReply = json([]);
+  await ask("fastest otters");
+  expect((await screen.findByRole("alert")).textContent).toContain("That search failed");
+});
+
+test("a slow search says so, can be cancelled, and ignores the late answer", async () => {
+  let finish = (_: Response) => {};
+  searchReply = () => new Promise((resolve) => (finish = resolve));
+  await ask("slow");
+  await userEvent.click(await screen.findByRole("button", { name: "Cancel" }, { timeout: 4000 }));
+  finish(Response.json(answered));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("");
+  expect(box().value).toBe("slow");
+  expect(document.activeElement).toBe(box());
+});
+
 test("an empty or overlong question is caught before it is sent", async () => {
   await ask("   ");
   expect(screen.getByRole("alert").textContent).toContain("Type a question first");
