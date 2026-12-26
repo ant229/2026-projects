@@ -40,6 +40,7 @@ SearchResponse = Annotated[
 ]
 
 SEARCHES_PER_MINUTE = 30
+PAGE_LOADS_PER_MINUTE = 120  # counted apart, so opening the page never uses up a search
 ERRORS: dict[ErrorCode, tuple[int, str]] = {
     "invalid_question": (422, "Type a question of up to 300 characters."),
     "rate_limited": (429, "Too many searches at once. Wait a minute, then try again."),
@@ -86,6 +87,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     key = os.environ.get("ANTHROPIC_API_KEY")
     app.state.claude = ClaudeReader.from_key(key, os.environ.get("TOUCHPAD_MODEL")) if key else None
     app.state.limiter = RateLimiter(SEARCHES_PER_MINUTE)
+    app.state.info_limiter = RateLimiter(PAGE_LOADS_PER_MINUTE)
     log.info("Questions are read by %s", "Claude" if key else "keyword matching")
     try:
         yield
@@ -118,6 +120,11 @@ def internal_error(request: Request, error: Exception) -> JSONResponse:
     return error_reply("internal_error")  # the server logs the details itself
 
 
+def check_limit(limiter: RateLimiter, http: Request) -> None:
+    if not limiter.allow(http.client.host if http.client else "unknown"):
+        raise RateLimited
+
+
 def read_question(question: str, today: date) -> SearchFilters | Unsupported:
     """Read a question with Claude if there is a key, and with keywords if not or if it fails."""
     if app.state.claude:
@@ -130,8 +137,7 @@ def read_question(question: str, today: date) -> SearchFilters | Unsupported:
 
 @app.post("/api/search", responses=errors(422, 429, 500, 503), operation_id="search")
 def search(request: SearchRequest, http: Request) -> SearchResponse:
-    if not app.state.limiter.allow(http.client.host if http.client else "unknown"):
-        raise RateLimited
+    check_limit(app.state.limiter, http)
     reading = read_question(request.question, date.today())
     if isinstance(reading, Unsupported):
         return UnsupportedResponse(
@@ -153,8 +159,9 @@ def search(request: SearchRequest, http: Request) -> SearchResponse:
     )
 
 
-@app.get("/api/info", responses=errors(500, 503), operation_id="info")
-def info() -> InfoResponse:
+@app.get("/api/info", responses=errors(429, 500, 503), operation_id="info")
+def info(http: Request) -> InfoResponse:
+    check_limit(app.state.info_limiter, http)
     summary = app.state.database.summary()
     return InfoResponse(
         scope=SCOPE,

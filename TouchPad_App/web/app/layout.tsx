@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Ask a question in plain English and get men's 200 breaststroke times in Virginia.",
 };
 
-export const viewport: Viewport = { themeColor: "#ffd21f" };
+export const viewport: Viewport = { themeColor: "#1169ac" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

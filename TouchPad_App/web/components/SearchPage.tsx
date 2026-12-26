@@ -13,7 +13,7 @@ import { useSearch, type SearchState } from "./useSearch";
 export function SearchPage() {
   const [info, setInfo] = useState<Info | "failed" | null>(null);
   const [inputProblem, setInputProblem] = useState<string | null>(null);
-  const { state, run } = useSearch();
+  const { state, run, cancel } = useSearch();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -76,6 +76,11 @@ export function SearchPage() {
         <p className="count" role="status">
           {statusText(state, known)}
         </p>
+        {state.status === "loading" && state.slow && (
+          <button type="button" className="retry" onClick={cancel}>
+            Cancel
+          </button>
+        )}
         {state.status === "loading" && <LoadingRows />}
         {state.status === "answered" && <Answer answer={state} />}
         {state.status === "failed" && (

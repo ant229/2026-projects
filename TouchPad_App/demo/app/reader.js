@@ -39,7 +39,7 @@ you your they them their he she his her it its to of for from in on at by as int
 have has had having get got gets getting find show give list see search look looking want wants wanted need needs needed like me please any some all every
 each both either other people person persons kid kids swimmer swimmers recruit recruits recruiting prospect prospects athlete athletes student students
 best good great strong top fast faster fastest quick quickest right now currently today there here what what's whats where when how many much one ones
-swim swims swimming swam race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
+swim swims swimming swam gone race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
 team program interested study studying major majoring still only just let's lets out more most least about around already really very class grade
 their under over sorted sort order rank ranked ranking first anyone someone somebody everybody everyone who's whos personal record pr pb prs bests career`.split(/\s+/));
 
@@ -212,7 +212,7 @@ export function readQuestion(question, store, previous = null) {
   // One part cannot be compared with another.
   const than = '(?:\\d+(?:\\.\\d+)? (?:sec(?:ond)?s?) )?(?:faster|quicker|slower|better|lower) than|as (?:fast|quick) as';
   take(new RegExp(`\\b(?:${than}) (?:(?:the|their|her|his|its) )?(?:${Object.keys(nth).join('|')})\\b(?: (?:half|one|\\d{2,3}s?))?`, 'g'), (whole) => { unread.push(whole); });
-  take(new RegExp(`\\b(?<!\\d (?=back))(${Object.keys(nth).join('|')}) (\\d{2,3})(?:s\\b|\\b)(?: ?(?:yards?|yds?|meters?|m|y)\\b)?(?: splits?\\b)?(?!\\s*(?:${strokeWord}|swimmers?|recruits?|names?|results?|people|kids|athletes|wom[ae]n|m[ae]n|girls?|boys?|\\0)(?:\\b|\\0))`, 'g'), (whole, word, size, at) => {
+  take(new RegExp(`\\b(?<!\\d (?=back))(${Object.keys(nth).join('|')}) (\\d{2,3})(?:s\\b|\\b)(?: ?(?:yards?|yds?|meters?|m|y)\\b)?(?: splits?\\b)?(?!\\s*(?:${strokeWord}|months?|weeks?|days?|years?|swimmers?|recruits?|names?|results?|people|kids|athletes|wom[ae]n|m[ae]n|girls?|boys?|\\0)(?:\\b|\\0))`, 'g'), (whole, word, size, at) => {
     if (size % 50) { unread.push(`${whole.trim()} (splits are recorded every 50)`); return undefined; }
     return addPortion(nth[word], +size, at, whole.length);
   });
@@ -271,7 +271,17 @@ export function readQuestion(question, store, previous = null) {
     if (Object.values(limits).some((v) => v === null)) return false;
     times.push({ ...limits, at, end: at + whole.length });
   };
-  take(new RegExp(`\\b(?:between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, a, b, at) => addTime({ atLeast: readClock(a), under: readClock(b) }, whole, at));
+  take(new RegExp(`\\b(between|from)\\s+${T}\\s*(?:and|to|-)\\s*${T}`, 'g'), (whole, word, a, b, at) => {
+    const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
+    // "From 1:45 to 1:40" is one swimmer's improvement, not a range.
+    if (word === 'from' && low !== readClock(a)) { unread.push(`${whole} (drops can be searched by size, such as "dropped 5 seconds")`); return undefined; }
+    return addTime({ atLeast: low, under: high }, whole, at);
+  });
+  // "200 fly 1:48-1:52". A colon or point is needed, so "200-400" stays two distances.
+  take(new RegExp(`(?<![:.\\d])(?=\\d+[:.])${T}\\s*(?:to|-)\\s*${T}(?![\\d:%])`, 'g'), (whole, a, b, at) => {
+    const [low, high] = [readClock(a), readClock(b)].sort((x, y) => x - y);
+    return addTime({ atLeast: low, under: high }, whole, at);
+  });
   take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:faster|under|better|quicker|below)\\b(?!\\s+\\d)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   take(new RegExp(`\\b(?:slower than|over|above|at least)\\s+(?:a\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ atLeast: readClock(a) }, whole, at));
   take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));

@@ -23,6 +23,11 @@ const QUESTIONS = {
   'Texas or Florida sprinters under 21.5 in the 50 free, at least 6\'2"': ['FL, TX', '50 free, under 21.50', '6\'2" or taller'],
   '100 or 200 back, dropped at least 2% in the last year': ['100 back or 200 back, dropped at least 2% in the last 12 months'],
   '200 IM between 1:50 and 1:55': ['200 IM, from 1:50.00 to under 1:55.00'],
+  'Men who dropped at least 1.5 seconds in the 100 breast in the last 12 months': ['Men', '100 breast, dropped at least 1.50 s in the last 12 months'],
+  'men 200 fly 1:48-1:52': ['Men', '200 fly, from 1:48.00 to under 1:52.00'],
+  'women 100 back 55.5 to 57.5': ['Women', '100 back, from 55.50 to under 57.50'],
+  'Women between 1:55 and 1:50 in the 200 free': ['Women', '200 free, from 1:50.00 to under 1:55.00'],
+  'Girls who have gone 2:00.5 in the 200 back': ['Women', '200 back, 2:00.50 or faster'],
   '2:05 or faster 200 breast boys': ['Men', '200 breast, 2:05.00 or faster'],
   'long course 400 free under 4:10': ['400 free LCM, under 4:10.00'],
   '500 free under 4:50, 200 free under 1:45 and uncommitted': ['500 free, under 4:50.00', '200 free, under 1:45.00', 'Uncommitted'],
@@ -303,6 +308,12 @@ test("Claude's answer is checked before it is used", async () => {
   assert.deepEqual(chips(loose.filters, store).map((c) => c.words), ['Women', '100 fly, under 55.00']);
   assert.deepEqual(loose.unread, ['a time with no event']);
   await assert.rejects(askClaude(sample('sorry'), 'q', store, null));
+});
+
+test('an improvement from one time to another is reported, not read as a range', () => {
+  const read = words('Men who dropped from 1:45 to 1:40 in the 200 free');
+  assert.deepEqual(read.chips, ['Men', '200 free, dropped time this season']);
+  assert.match(read.unread.join(), /from 1:45 to 1:40/);
 });
 
 test('sample data hangs together', () => {

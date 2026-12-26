@@ -213,21 +213,67 @@ function findGaps(program) {
   return gaps;
 }
 
-export async function loadStore(onProgress) {
-  const files = ['data/core.json', 'data/swims.csv', 'data/relays.csv'];
-  const received = files.map(() => 0);
-  const texts = await Promise.all(files.map(async (file, i) => {
-    const response = await fetch(file);
-    if (!response.ok) throw new Error(`${file} answered ${response.status}`);
-    const chunks = [];
+// ---------- loading ----------
+
+/** A problem worth trying again without being asked. */
+class Interrupted extends Error {}
+
+/** Read one file, giving up when nothing arrives for `patience` milliseconds. */
+async function download(file, bytes, patience, onBytes, cache) {
+  const controller = new AbortController();
+  let timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => controller.abort(), patience); };
+  const chunks = [];
+  let received = 0;
+  wait();
+  try {
+    const response = await fetch(file, { signal: controller.signal, cache });
+    if (response.status >= 500) throw new Interrupted(`The server answered with error ${response.status}`);
+    if (!response.ok) throw new Error(`The sample data is missing (error ${response.status})`);
     for (const reader = response.body.getReader(); ;) {
       const { done, value } = await reader.read();
       if (done) break;
+      wait();
       chunks.push(value);
-      received[i] += value.length;
-      onProgress(received.reduce((a, b) => a + b, 0));
+      received += value.length;
+      onBytes(received);
     }
-    return new Blob(chunks).text();
-  }));
-  return buildStore(JSON.parse(texts[0]), texts[1], texts[2]);
+  } catch (error) {
+    if (controller.signal.aborted) throw new Interrupted('The sample data stopped arriving');
+    // The browser reports a lost connection as a TypeError.
+    throw error instanceof TypeError ? new Interrupted('The sample data could not be reached') : error;
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = await new Blob(chunks).text();
+  // Hotel and campus Wi-Fi can answer any address with their own sign-in page.
+  if (/^\s*</.test(text)) throw new Error('A web page arrived instead of the sample data. This Wi-Fi may need you to sign in');
+  // Half a file would still search, and wrongly report that nobody fits.
+  if (bytes && received !== bytes) throw new Interrupted('Only part of the sample data arrived');
+  return text;
+}
+
+/** Load everything. onProgress gets the bytes received and, once known, the bytes expected. */
+export async function loadStore(onProgress, { patience = 15000, pauses = [500, 2000] } = {}) {
+  const received = {};
+  let total;
+  const get = async (file, bytes) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await download(file, bytes, patience, (n) => {
+          received[file] = n;
+          onProgress(Object.values(received).reduce((a, b) => a + b, 0), total);
+        }, attempt ? 'reload' : 'default');
+      } catch (error) {
+        if (!(error instanceof Interrupted) || attempt === pauses.length) throw error;
+        await new Promise((done) => { setTimeout(done, pauses[attempt]); });
+      }
+    }
+  };
+  const text = await get('data/core.json');
+  let core;
+  try { core = JSON.parse(text); } catch { throw new Error('The sample data arrived damaged'); }
+  const { swims, relays } = core.bytes;
+  total = received['data/core.json'] + swims + relays;
+  return buildStore(core, ...await Promise.all([get('data/swims.csv', swims), get('data/relays.csv', relays)]));
 }
