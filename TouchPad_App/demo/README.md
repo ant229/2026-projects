@@ -8,23 +8,51 @@ SwimCloud, and the demo is not connected to it.
 
 ## Run it
 
-You need Python 3.11 or newer. From this folder:
+You need Python 3.11 or newer and Node 22. From this folder:
 
 ```bash
-python3 make_data.py           # writes data/, the same every time
-python3 -m http.server 8123    # then open http://localhost:8123
+npm ci
+npm run build    # writes data/, the same every time, and dist/
+npm start        # then open http://localhost:8123
 ```
 
-Tests need Node 22 or newer, and the data: `npm test`.
+`npm test` needs the build first. To include the database tests, set `TEST_DATABASE_URL` to an empty
+PostgreSQL database. They replace its `touchpad` schema.
+
+## Put it online
+
+The site runs on Vercel, with Supabase holding the data. It works with neither a database nor a
+Claude key, so each can be added later.
+
+1. In Vercel, add a new project from this repository. Set **Root Directory** to `TouchPad_App/demo`.
+   Leave the build settings alone, because `vercel.json` has them.
+2. Before the first deployment, or later under **Settings > Environment Variables**, add
+   `ANTHROPIC_API_KEY`. Never put it in a file or a chat.
+3. In the project's **Storage** tab, create a Supabase database and connect it, with no prefix on
+   its variables. This sets `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`.
+4. Redeploy. The build fills the database. A change to any setting also needs a redeploy.
+5. Open `/api/status` on the site. It says whether the database and the key are connected.
+
+Things to know:
+
+- **Anyone with the address can use the site.** There is no sign-in yet. Claude reads at most 10
+  questions a minute for one visitor and 200 a day in total (`server/limits.js`). Without the
+  database those limits are rough, so also set a monthly spend limit in the Claude Console.
+- **Free Supabase projects pause when idle.** The site then uses its bundled copy of the same sample data.
+- **Edits made in Supabase show on the site within about two minutes.** They last until the sample
+  data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
+  to replace data whose `source` in `touchpad.dataset` is not `sample`.
+- Claude Opus 5.6 requires Anthropic to keep questions for 30 days.
 
 ## How a question is answered
 
 1. `app/reader.js` reads the question with fixed rules. It corrects clear misspellings first, such as
    "breastroke". It also lists any words it did not understand.
    Nothing can be excluded yet, so a phrase with "not", "except" or a highest GPA is listed, never guessed at.
-2. If words were left over, and the page is open as a Claude artifact, `app/claude.js` asks Claude to
-   fill in the same filters. Claude gets the question and the filter list, never any swimmer records.
-   When run from this folder there is no Claude, so the rules' answer is used.
+2. If words were left over, `app/claude.js` asks Claude to fill in the same filters. Claude gets the
+   question, the current search and the filter list, never any swimmer records. The website asks through
+   `api/read.js`, which holds the key. A Claude artifact asks on the viewer's own account. With no
+   Claude, the rules' answer is used.
 3. `clean()` in `app/filters.js` drops anything that is not a real filter, and `search()` finds the swimmers.
 4. The page shows the filters it used, who read the question, and anything it could not use.
 
@@ -38,11 +66,16 @@ Tests need Node 22 or newer, and the data: `npm test`.
 | `app/reader.js`, `app/claude.js` | The two question readers |
 | `app/charts.js` | The charts |
 | `app/pages/` | The pages |
+| `api/` | The site's three addresses: data files, Claude reading, and status |
+| `server/` | Database connection, limits and the Claude request behind them |
+| `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
+| `scripts/` | Build, database loading, and a local server |
 
 ## What differs from the main app
 
-The demo searches in the browser, not in PostgreSQL. `../db/schema.sql` and the API still cover only
-the men's 200 breaststroke. Moving these filters and events there is the next step for a real product.
+The demo's database covers every event, while `../db/schema.sql` and `../backend` cover only the men's
+200 breaststroke. The demo still searches in the browser: the server sends it all the data. That is
+fine for invented swimmers. Before any real data goes in, the search has to move to the server, behind sign-in.
 
 Splits are recorded every 50, so "first 25" cannot be searched. A question about a relay looks at each
 swimmer's own leg, and most legs have a rolling start.

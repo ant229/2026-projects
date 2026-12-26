@@ -1,1 +1,19 @@
-{"type":"module","private":true,"scripts":{"test":"node --test tests/*.test.js"}}
+{
+  "name": "touchpad-demo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "data": "python3 make_data.py && node scripts/make_facts.js",
+    "build": "node scripts/build.js",
+    "load": "node scripts/load_database.js",
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pg": "^8.23.1"
+  }
+}
