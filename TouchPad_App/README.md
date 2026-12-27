@@ -9,6 +9,7 @@ on invented sample data. It is a prototype, and is not connected to or endorsed 
 
 | Folder or file | What it is |
 | --- | --- |
+| [AGENTS.md](AGENTS.md) | Project facts and rules for coding agents |
 | [docs/tickets.md](docs/tickets.md) | The to-do list for version one, and how we know each part is finished |
 | [docs/architecture.md](docs/architecture.md) | How the parts fit together, and the rules they share |
 | `db/` | The database layout, the sample data, and a script that sets both up |
