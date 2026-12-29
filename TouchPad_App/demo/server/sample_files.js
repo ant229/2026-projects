@@ -27,7 +27,7 @@ const RELAYS = `
     FROM touchpad.relay_legs GROUP BY relay_id) l ON relay_id = id`;
 
 const CORE = `
-  SELECT json_build_object('asOf', as_of, 'regions', regions, 'reference', reference, 'program', program,
+  SELECT json_build_object('asOf', as_of, 'regions', regions, 'reference', reference, 'college', college,
     'teams', (SELECT json_agg(json_build_object('id', id, 'name', name, 'type', kind, 'city', city, 'state', state) ORDER BY id) FROM touchpad.teams),
     'meets', (SELECT json_agg(json_build_object('id', id, 'name', name, 'start', startdate, 'end', enddate, 'city', city,
       'state', state, 'course', course, 'kind', kind) ORDER BY id) FROM touchpad.meets),

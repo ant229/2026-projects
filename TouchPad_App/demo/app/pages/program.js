@@ -3,6 +3,7 @@ import { lineChart } from '../charts.js';
 import {
   clock, day, eventName, fullName, height, html, people, seasonName, seasonOf,
 } from '../format.js';
+import { coachTeam } from '../saved.js';
 import { options, star, swimmerLink } from './shared.js';
 import { GENDERS } from './browse.js';
 
@@ -10,7 +11,7 @@ export function programPage(store, view) {
   const { program, gaps } = store;
   const gender = view.gender ?? 'F';
   const events = Object.keys(program.cuts[gender]);
-  return html`<header class="title"><div><h1>${program.name}</h1><p>Every recruit is compared with this team and the ${program.conference}. A real coach would load their own.</p></div></header>
+  return html`<header class="title"><div><h1>${program.name}</h1><p>${coachTeam ? `${store.college.teamById.get(coachTeam).coach}’s team.` : html`This sample team is shown until you <a href="#coach">pick a coach</a>.`} Every recruit is compared with it and the ${program.conference}.</p></div></header>
     <div class="filters"><label>Team <select id="program-gender" data-view="gender">${options(GENDERS, gender)}</select></label></div>
     <section class="need"><h2>${gaps[gender].length} events need recruits</h2><p class="lead">Fewer than two returning ${people(gender)} would score in these.</p>
       <div class="gaps">${gaps[gender].map((e) => html`<button data-ask="Uncommitted ${people(gender)} ${clock(program.cuts[gender][e][2])} or faster in the ${eventName(e)}"><b>${eventName(e)}</b> <span>Find recruits at ${clock(program.cuts[gender][e][2])} or faster</span></button>`)}</div></section>

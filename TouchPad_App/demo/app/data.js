@@ -11,8 +11,9 @@ function rows(csv) {
 const numbers = (text) => (text ? text.split(' ').map(Number) : []);
 const push = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
 
+const byId = (list) => new Map(list.map((item) => [item.id, item]));
+
 export function buildStore(core, swimsCsv, relaysCsv) {
-  const byId = (list) => new Map(list.map((item) => [item.id, item]));
   const store = {
     ...core,
     swimmerById: byId(core.swimmers), teamById: byId(core.teams), meetById: byId(core.meets),
@@ -39,8 +40,9 @@ export function buildStore(core, swimsCsv, relaysCsv) {
     push(store.relaysOfTeam, relay.team.id, relay);
     relay.members.forEach((s, leg) => push(store.relaysOfSwimmer, s.id, { ...relay, leg }));
   }
+  buildCollege(store);
+  useTeam(store, 1);
   buildLines(store);
-  store.gaps = findGaps(store.program);
   return store;
 }
 
@@ -192,6 +194,38 @@ export function gradeBests(store, event, gender) {
 }
 
 // ---------- the coach's own program ----------
+
+function buildCollege(store) {
+  const { teams, swimmers, meets, results } = store.college;
+  const bests = new Map(swimmers.map((s) => [s.id, {}]));
+  for (const [, swimmer, event, time] of results) {
+    const times = bests.get(swimmer);
+    times[event] = Math.min(time, times[event] ?? Infinity);
+  }
+  store.college = { ...store.college, teamById: byId(teams), swimmerById: byId(swimmers), meetById: byId(meets), bests };
+}
+
+/** Make one college team the program that recruits are compared with. */
+export function useTeam(store, teamId) {
+  const { conferences, teamById, swimmers, swimmerById, meets, results, bests } = store.college;
+  const team = teamById.get(teamId);
+  const championship = meets.findLast((m) => m.kind === 'championship' && m.conference === team.conference);
+  const times = new Map();
+  for (const [meet, swimmer, event, time] of results) {
+    if (meet === championship.id) push(times, `${swimmerById.get(swimmer).g} ${event}`, time);
+  }
+  const cuts = { M: {}, F: {} };
+  for (const g of ['M', 'F']) for (const event of store.events) {
+    const field = times.get(`${g} ${event}`)?.sort((a, b) => a - b);
+    if (field) cuts[g][event] = [field[7], field[15], field[23]]; // the last places in the A, B and C finals
+  }
+  store.program = {
+    name: team.name, conference: conferences.find((c) => c.id === team.conference).name, cuts,
+    roster: swimmers.filter((s) => s.team === teamId)
+      .map((s) => ({ name: `${s.first} ${s.last}`, g: s.g, year: s.year, times: bests.get(s.id) })),
+  };
+  store.gaps = findGaps(store.program);
+}
 
 /** The best final a time would have made at the conference meet: "A", "B", "C" or null. */
 export function finalFor(store, event, gender, time) {

@@ -1,7 +1,7 @@
 """Invent the demo's swimmers, teams, meets, swims, splits and relays.
 
 Every person, team, town, college and time comes from the lists and formulas below. Nothing is
-copied from SwimCloud. The same seed always gives the same data.
+copied from SwimCloud. The same seed always gives the same data. make_college.py adds the college teams.
 
 Run: python3 make_data.py      (writes data/core.json, data/swims.csv and data/relays.csv)
 """
@@ -363,7 +363,7 @@ def run_relays(meet, entrants, relays):
 # ---------- the coach's own program ----------
 
 def make_program():
-    """An invented college, its conference's scoring times, and a roster with some clear gaps."""
+    """An invented college, its conference's scoring times, and a roster with some clear gaps. make_college.py builds on it."""
     cuts, roster = {"M": {}, "F": {}}, []
     for gender in "MF":
         for event, reference in REFERENCE["Y"].items():
@@ -409,7 +409,8 @@ def main():
 
     OUT.mkdir(exist_ok=True)
     public_meets = [{k: v for k, v in m.items() if k not in ("scope", "taper")} for m in meets]
-    program = make_program()
+    from make_college import make_college  # here, because it uses the lists in this file
+    college = make_college(make_program(), set(used))
     sizes = {}  # lets the page notice a file that arrived incomplete
     for name, header, rows in [
         ("swims", "swimmer,meet,event,round,day,heat,lane,place,seed,time,splits", swims),
@@ -420,10 +421,12 @@ def main():
             writer.writerow(header.split(","))
             writer.writerows(rows)
         sizes[name] = (OUT / f"{name}.csv").stat().st_size
+    many = ("swimmers", "meets", "results", "relays")
+    college_text = ",\n".join(f'"{key}":{lines(value) if key in many else json.dumps(value)}' for key, value in college.items())
     (OUT / "core.json").write_text(
         f'{{"asOf":"{AS_OF}",\n"bytes":{json.dumps(sizes)},\n"regions":{json.dumps(STATES)},\n"reference":{json.dumps(REFERENCE)},\n'
         f'"teams":{lines(teams)},\n"meets":{lines(public_meets)},\n"swimmers":{lines([p for p, _ in people])},\n'
-        f'"program":{json.dumps(program, ensure_ascii=False)}}}\n')
+        f'"college":{{{college_text}}}}}\n')
     print(f"{len(people)} swimmers, {len(teams)} teams, {len(meets)} meets, {len(swims)} swims, {len(relays)} relays")
 
 

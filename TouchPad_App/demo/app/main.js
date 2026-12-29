@@ -3,11 +3,15 @@ import { loadStore, lineOf } from './data.js';
 import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
 import { readQuestion } from './reader.js';
-import { remember, shortlist, toggleStar } from './saved.js';
+import { followCoach, readPlan } from './planner.js';
+import { coachTeam, remember, shortlist, toggleStar } from './saved.js';
+import { desk, listenForPlans } from './whatif-events.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
+import { coachPage } from './pages/coach.js';
 import { comparePage, drawVersus, programPage, shortlistPage, shortlistText } from './pages/program.js';
 import { askPanel, EXAMPLES, missingPage, resultsPage } from './pages/search.js';
 import { drawProgress, swimmerPage } from './pages/swimmer.js';
+import { whatifPage } from './pages/whatif.js';
 
 const $ = (id) => document.getElementById(id);
 const page = $('page');
@@ -111,6 +115,8 @@ function route() {
   }
   if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
   if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
+  if (kind === 'coach' || (kind === 'whatif' && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
+  if (kind === 'whatif') return { title: 'What if', nav: 'whatif', body: () => whatifPage(store, readPlan(store), desk) };
   if (kind === 'shortlist') return { title: 'Shortlist', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
   if (['swimmer', 'team', 'meet', 'event', 'compare'].includes(kind)) return { title: 'Not found', body: () => missingPage(kind) };
   return { title: 'Touchpad', nav: 'search', search: true, body: () => resultsPage(store, ask) };
@@ -130,6 +136,8 @@ function show() {
   $('ideas').innerHTML = askPanel(ask);
   document.body.dataset.page = at.search ? 'search' : 'inner';
   $('starred').textContent = shortlist.size || '';
+  $('whatif-link').hidden = !coachTeam;
+  $('coach-link').textContent = coachTeam ? store.college.teamById.get(coachTeam).coach : 'Pick a coach';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -211,6 +219,7 @@ async function load() {
       <p class="actions"><button class="button" id="reload">Load it again</button></p></section>`;
     return;
   }
+  followCoach(store);
   if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
   else {
     const first = readQuestion(ask.question, store);
@@ -228,6 +237,7 @@ box.addEventListener('keydown', (event) => {
 });
 document.addEventListener('click', onClick);
 page.addEventListener('change', onChange);
+listenForPlans(page, () => store, show);
 addEventListener('hashchange', () => { if (store) show(); });
 
 const hot = globalThis.claude?.hot;

@@ -63,8 +63,8 @@ async function fill(client, core, swimsCsv, relaysCsv, version) {
   }, relays);
   await insert(client, 'relay_legs', { relay_id: 'int', leg: 'int', swimmer_id: 'int', legtime: 'numeric' },
     relays.flatMap((r) => r.members.map((swimmer, i) => ({ relay_id: r.id, leg: i + 1, swimmer_id: swimmer, legtime: seconds(r.legs[i]) }))));
-  await insert(client, 'dataset', { source: 'text', version: 'text', as_of: 'date', regions: 'jsonb', reference: 'jsonb', program: 'jsonb' },
-    [{ source: 'sample', version, as_of: core.asOf, regions: core.regions, reference: core.reference, program: core.program }]);
+  await insert(client, 'dataset', { source: 'text', version: 'text', as_of: 'date', regions: 'jsonb', reference: 'jsonb', college: 'jsonb' },
+    [{ source: 'sample', version, as_of: core.asOf, regions: core.regions, reference: core.reference, college: core.college }]);
 }
 
 export async function loadDatabase(address) {
