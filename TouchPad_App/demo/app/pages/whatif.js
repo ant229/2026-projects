@@ -17,17 +17,15 @@ const listed = (events) => events.map((e) => eventName(e)).join(', ');
 export function whatifPage(store, now, view) {
   const { plan, team } = now;
   const started = plan.recruits.length > 0;
-  return html`<header class="title"><div><h1>What if</h1><p>See what recruits would do for ${team.name}.</p></div></header>
+  return html`<header class="title"><div><h1>What if</h1><p>See what potential recruits would do for ${team.name}.</p></div></header>
     ${controls(now)}
     ${view.notice && html`<p class="warn">${view.notice}</p>`}
-    ${started ? answer(now) : html`${addRecruit(store, now, view)}${standingsBefore(now)}`}
-    <div class="tune">
-      ${started && html`<section><h2>Recruits</h2><div class="two">${plan.recruits.map((id) => recruitBlock(store, now, id, view))}</div></section>
-        ${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} recruits. Remove one to add another.</p>`}`}
-      ${lineupSection(now)}
-      ${(started || plan.manual) && movers(now)}
-      ${started && html`<p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p>`}
-    </div>`;
+    ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
+      <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
+        ${lineupSection(now)}${movers(now)}
+        <p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p></div></div>`
+    : html`${addRecruit(store, now, view)}<section class="sides">${standings(now, 'Now', now.before.score)}</section>
+      ${lineupSection(now)}${plan.manual && movers(now)}`}`;
 }
 
 function controls({ plan, gender, meets }) {
@@ -36,54 +34,52 @@ function controls({ plan, gender, meets }) {
       <label>Meet <select id="plan-meet" data-pick-plan="meet">${options(meets.map((m) => [m.id, `${m.name}, ${day(m.start)}`]), plan.meet)}</select></label>
       <label class="check"><input type="checkbox" id="plan-seniors" data-pick-plan="seniors" ${plan.seniors ? '' : 'checked'}> Leave out seniors</label>
     </div>
-    <p class="note">Scored on that meet’s times. ${plan.seniors ? 'Seniors are included.' : 'Seniors are out for every team.'} Recruits use their best yards times to date, with no predicted drops.</p>`;
+    <p class="note">Scored on that meet’s times. ${plan.seniors ? 'Seniors are included.' : 'Seniors are out for every team.'} Potential recruits use their best yards times to date, with no predicted drops.</p>`;
 }
 
 // ---------- the answer ----------
 
-const outcome = ({ standings, place }) => {
-  if (standings.filter((s) => s.place === 1).length > 1) return 'tie';
-  return place === 1 ? 'win' : 'loss';
-};
-function movement({ meet, before: { score }, after }) {
-  const [was, is] = meet.kind === 'dual' ? [outcome(score), outcome(after)] : [ordinal(score.place), ordinal(after.place)];
-  return was === is ? `Still ${meet.kind === 'dual' ? `a ${is}` : is}` : `${was[0].toUpperCase()}${was.slice(1)} to ${is}`;
+/** A dual has a winner. Bigger meets have places. */
+function finish(meet, { standings: teams, place }) {
+  if (meet.kind !== 'dual') return ordinal(place);
+  if (teams.filter((s) => s.place === 1).length > 1) return 'Tie';
+  return place === 1 ? 'Win' : 'Loss';
 }
 const gain = ({ before, after }) => after.points - before.score.points;
-export const headline = (now) => `${signed(gain(now))} points, ${movement(now).toLowerCase()}`;
+export const headline = (now) => `${signed(gain(now))} points. Before: ${finish(now.meet, now.before.score)}. After: ${finish(now.meet, now.after)}`;
 
 function answer(now) {
   const { plan, team, meet, before, after } = now;
-  const old = new Map(before.score.standings.map((s) => [s.team, s]));
-  return html`<section id="answer" tabindex="-1"><h2>With ${count(plan.recruits.length, 'recruit')}</h2>
-    <p class="swing"><b>${signed(gain(now))}<small> points</small></b> <b>${movement(now)}</b></p>
-    <table class="standings"><thead><tr><th>Team</th><th class="n">Before</th><th class="n">After</th></tr></thead><tbody>
-      ${after.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${s.name}${bar(s, old.get(s.team).points, after.standings[0].points, s.team === team.id)}</td>
-        <td class="n">${points(old.get(s.team).points)}<small>${ordinal(old.get(s.team).place)}</small></td><td class="n"><b>${points(s.points)}</b><small>${ordinal(s.place)}</small></td></tr>`)}
-    </tbody></table>
-    <p class="note">Before is ${team.name}’s automatic lineup without recruits. ${gain(now) > 0 && 'The last part of its bar is what this plan adds.'} ${meet.kind !== 'dual' && 'Other teams lose points when a recruit finishes ahead of them.'}</p></section>`;
+  return html`<section id="answer" tabindex="-1"><h2>${signed(gain(now))} points with ${count(plan.recruits.length, 'potential recruit')}</h2>
+    <div class="sides">${standings(now, 'Before', before.score)}${standings(now, 'After', after)}</div>
+    <p class="note">Before is ${team.name}’s automatic lineup without them. ${gain(now) > 0 && 'The last part of its bar after is what this plan adds.'} ${meet.kind !== 'dual' && 'Other teams lose points when a potential recruit finishes ahead of them.'}</p></section>`;
+}
+
+/** One side of the comparison: how the coach's team finishes, then everyone's points. */
+function standings({ team, meet, before, after }, title, score) {
+  // Both sides share one scale, so their bars can be compared.
+  const most = Math.max(before.score.standings[0].points, after.standings[0].points);
+  return html`<div><h3>${title}</h3><p class="finish">${finish(meet, score)}</p>
+    <table class="standings"><thead class="sr"><tr><th>Place</th><th>Team</th><th>Points</th></tr></thead><tbody>
+      ${score.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${ordinal(s.place)}</td>
+        <td>${s.name}${bar(s.points, s.team === team.id ? before.score.points : s.points, most, s.team === team.id)}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}
+    </tbody></table></div>`;
 }
 
 /** From zero, so length is points. The coach's own bar shows its gain as a second part. */
-function bar(standing, before, most, own) {
+function bar(total, before, most, own) {
   const width = (n) => `width:${(100 * n) / (most || 1)}%`;
-  const base = own ? Math.min(before, standing.points) : standing.points;
-  return html`<span class="total ${own ? 'own' : ''}" aria-hidden="true"><i style="${width(base)}"></i>${standing.points > base && html`<i class="more" style="${width(standing.points - base)}"></i>`}</span>`;
-}
-
-function standingsBefore({ team, before: { score } }) {
-  return html`<section><h2>Standings without recruits</h2><table class="standings"><thead><tr><th>Team</th><th class="n">Points</th></tr></thead><tbody>
-    ${score.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${s.name}${bar(s, s.points, score.standings[0].points, s.team === team.id)}</td><td class="n"><b>${points(s.points)}</b><small>${ordinal(s.place)}</small></td></tr>`)}
-  </tbody></table></section>`;
+  const base = Math.min(before, total);
+  return html`<span class="total ${own ? 'own' : ''}" aria-hidden="true"><i style="${width(base)}"></i>${total > base && html`<i class="more" style="${width(total - base)}"></i>`}</span>`;
 }
 
 // ---------- choosing recruits ----------
 
 function addRecruit(store, now, view) {
   const started = now.plan.recruits.length > 0;
-  return html`<section><h2>${started ? 'Add another recruit' : 'Add a recruit to see what changes'}</h2>
-    <form id="add-recruit"><label class="sr" for="recruit-name">Recruit’s name</label>
-      <input id="recruit-name" type="search" value="${view.typed ?? ''}" placeholder="Recruit’s name" autocomplete="off" enterkeyhint="done"><button class="button">Add recruit</button></form>
+  return html`<section><h2>${started ? 'Add another potential recruit' : 'Add a potential recruit to see what changes'}</h2>
+    <form id="add-recruit"><label class="sr" for="recruit-name">Potential recruit’s name</label>
+      <input id="recruit-name" type="search" value="${view.typed ?? ''}" placeholder="Swimmer’s name" autocomplete="off" enterkeyhint="done"><button class="button">Add</button></form>
     <div id="found-recruits">${foundRecruits(store, now, view.typed ?? '')}</div></section>`;
 }
 
@@ -109,7 +105,11 @@ export function foundRecruits(store, now, typed) {
 
 // ---------- one recruit ----------
 
-const SHOWN = 5;
+const SHOWN = 4;
+
+/** The side menu: everyone picked so far, with their events. */
+const chosen = (store, now, view) => html`<section class="chosen" aria-labelledby="chosen-title"><h2 id="chosen-title">Potential recruits</h2>
+  ${now.plan.recruits.map((id) => recruitBlock(store, now, id, view))}</section>`;
 
 function recruitBlock(store, now, id, view) {
   const { plan, scenario, lineup, after, meet } = now;
@@ -150,7 +150,7 @@ function lineupSection(now) {
   const { individual, total, perEvent } = scenario.rules;
   return html`<section><h2>Lineup</h2>
     <fieldset class="modes"><legend class="sr">How the lineup is made</legend>${mode('automatic', 'Automatic')}${mode('manual', 'Manual')}</fieldset>
-    <p class="note">${plan.manual ? 'You choose every swimmer. Switching to Automatic keeps this lineup for later.' : 'Refills after each change, around the events you ticked for recruits.'}
+    <p class="note">${plan.manual ? 'You choose every swimmer. Switching to Automatic keeps this lineup for later.' : 'Refills after each change, around the events you ticked for potential recruits.'}
       Each swimmer can swim ${individual} individual events and ${total} with relays.${perEvent && ` Each team can enter ${perEvent} per event.`}</p>
     ${plan.manual && plan.madeFor !== plan.meet && html`<p class="warn">You made this lineup for another meet, so some events may be empty here.</p>`}
     ${plan.manual && leftOut(plan.lineup, now.lineup)}
@@ -166,7 +166,7 @@ function leftOut(saved, lineup) {
   return missing > 0 && html`<p class="warn">${count(missing, 'entry does', 'entries do')} not fit this plan and will be dropped if you edit the lineup.</p>`;
 }
 
-const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">recruit</b>`}`;
+const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">potential recruit</b>`}`;
 
 function eventBlock({ plan, scenario, lineup, after, team }, event) {
   const entries = after.events[event].filter((x) => x.team === team.id);
@@ -184,7 +184,7 @@ function candidates(squad, why, time, chosen) {
   const all = squad.map((s) => ({ s, reason: why(s) }));
   const free = all.filter((x) => !x.reason).sort((a, b) => time(a.s) - time(b.s));
   const refused = all.filter((x) => x.reason);
-  return html`${options(free.map(({ s }) => [s.id, `${s.name} ${clock(time(s))}${s.recruit ? ', recruit' : ''}`]), chosen)}
+  return html`${options(free.map(({ s }) => [s.id, `${s.name} ${clock(time(s))}${s.recruit ? ', potential recruit' : ''}`]), chosen)}
     ${refused.length > 0 && html`<optgroup label="Cannot be added">${refused.map(({ s, reason }) => html`<option disabled>${s.name}: ${reason}</option>`)}</optgroup>`}`;
 }
 

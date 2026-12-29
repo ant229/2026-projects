@@ -140,7 +140,7 @@ export function tryRecruit(store, id) {
   chooseGender(store, swimmer.g);
   const { recruits } = planOf(store);
   if (recruits.includes(id)) return null;
-  if (recruits.length === LIMIT) return `The plan already has ${LIMIT} recruits. Remove one to add ${fullName(swimmer)}.`;
+  if (recruits.length === LIMIT) return `The plan already has ${LIMIT} potential recruits. Remove one to add ${fullName(swimmer)}.`;
   changePlan(store, 'add', { id });
   return null;
 }

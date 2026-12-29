@@ -15,7 +15,13 @@ function focusOn(id, block) {
   if (block) $(id)?.scrollIntoView({ block });
 }
 
-export function listenForPlans(page, getStore, show) {
+export function listenForPlans(page, getStore, redraw) {
+  /** Redraw without sending a long side menu back to its top. */
+  const show = () => {
+    const top = page.querySelector('.chosen')?.scrollTop;
+    redraw();
+    page.querySelector('.chosen')?.scrollTo(0, top ?? 0);
+  };
   const change = (name, choice) => {
     desk.notice = null;
     changePlan(getStore(), name, choice);

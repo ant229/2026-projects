@@ -205,13 +205,17 @@ summary { cursor: pointer; }
 .check:has(:disabled) { color: var(--soft); cursor: default; }
 input[type="radio"] { width: 22px; height: 22px; accent-color: var(--s1); }
 #answer:focus, .recruit h3:focus { outline: none; }
-.swing { display: flex; flex-wrap: wrap; gap: 0 .5em; margin: 4px 0 20px; font: 700 clamp(50px, 11.5vw, 148px)/1 "Barlow Semi Condensed", Barlow, "Arial Narrow", Arial, sans-serif; letter-spacing: -.02em; }
-.swing b:first-child { color: var(--s1); }
-.swing small { font-size: .3em; letter-spacing: 0; }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; gap: 0 48px; }
+.plan > .tune { grid-column: 1; }
+.chosen { grid-area: 1 / 2 / span 2; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow-y: auto; padding: 20px; background: var(--panel); }
+.chosen td, .chosen th { padding-right: 12px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.sides h3 { margin: 12px 0 0; font-size: 20px; }
+.finish { margin: 2px 0 14px; font: 700 clamp(64px, 10vw, 128px)/1 "Barlow Semi Condensed", Barlow, "Arial Narrow", Arial, sans-serif; }
+.sides > :nth-child(2) .finish { color: var(--s1); }
 .standings td { padding-block: 10px; }
-.standings small { display: block; color: var(--soft); font-size: 14px; }
+.standings td:first-child { width: 44px; color: var(--soft); }
 .standings tr.on td:last-child { box-shadow: 8px 0 var(--panel); }
-.standings .n { width: 120px; }
 .total { display: flex; height: 14px; margin-top: 5px; }
 .total i { background: var(--s3); }
 .total.own i { background: var(--s1); }
@@ -230,7 +234,7 @@ input[type="radio"] { width: 22px; height: 22px; accent-color: var(--s1); }
 .events td { padding-block: 6px; border: 0; }
 .events td:first-child { width: 52px; color: var(--soft); }
 .events td.n { padding-right: 12px; }
-.new { color: var(--link); }
+.new { display: block; color: var(--link); font-size: 14px; }
 h2.relays { margin-top: 36px; }
 .out { width: 44px; height: 44px; margin: -6px 0; border: 0; background: none; font-size: 22px; }
 .enter { display: flex; gap: 10px; align-items: end; }
@@ -245,7 +249,15 @@ html:has(.running) { scroll-padding-bottom: 72px; } /* so the line at the bottom
 footer { background: var(--black); color: #fff; padding: 24px max(var(--gutter), calc((100vw - 1240px) / 2)); font-size: 15px; }
 footer p { max-width: 80ch; }
 
+@media (max-width: 1060px) {
+  .plan { display: block; }
+  .chosen { position: static; max-height: none; }
+}
 @media (max-width: 760px) {
+  .sides { gap: 0 20px; }
+  .standings { font-size: 14px; }
+  .standings td:first-child { width: 32px; }
+  .chosen { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
   .chips button { flex: none; }
   .found { flex-wrap: nowrap; }
@@ -254,7 +266,6 @@ footer p { max-width: 80ch; }
   nav { order: 1; width: 100%; gap: 0 16px; }
   .coach { margin-left: auto; }
   .choices span { display: block; margin: 0; }
-  .standings .n { width: 88px; }
   .list, .list tbody { display: block; }
   .list thead, .stack thead { display: none; }
   .list tr { display: flex; flex-wrap: wrap; gap: 6px 16px; position: relative; padding: 14px 0 18px; }

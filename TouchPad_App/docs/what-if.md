@@ -89,5 +89,8 @@ an unfinished relay scores nothing. It is plain JSON, so it can be saved.
 | `#coach` | The menu of coaches, by conference, and the note about real accounts |
 | `#whatif` | What if. With no coach picked, it shows the menu instead |
 
+The page calls them potential recruits. Everyone picked is listed in a side menu with their events, which stays
+in view on a computer and sits under the standings on a phone. The standings before and after are side by side.
+
 The menu choice and each plan (meet, seniors, recruits, pins, lineup) stay in this browser. The What if link
 shows only once a coach is picked.

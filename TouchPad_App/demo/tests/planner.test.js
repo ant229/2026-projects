@@ -123,7 +123,7 @@ test('a team with no gaps gets nobody from a question about gaps', () => {
 test('a plan stops at the recruit limit and says so', () => {
   const ids = recruits('F', FREE).slice(0, LIMIT + 1);
   assert.deepEqual(ids.slice(0, LIMIT).map((id) => tryRecruit(store, id)), Array(LIMIT).fill(null));
-  assert.match(tryRecruit(store, ids[LIMIT]), /already has 8 recruits/);
+  assert.match(tryRecruit(store, ids[LIMIT]), /already has 8 potential recruits/);
   assert.equal(tryRecruit(store, ids[0]), null, 'one already in the plan is only opened');
   assert.deepEqual(now().plan.recruits, ids.slice(0, LIMIT));
   assert.equal(cleanPlan(store, 'F', { recruits: ids }).recruits.length, LIMIT);
