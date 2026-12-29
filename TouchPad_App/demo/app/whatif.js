@@ -11,7 +11,7 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 const pick = (from, keys) => Object.fromEntries(keys.filter((key) => from[key]).map((key) => [key, from[key]]));
 
 /** "400-medley-relay-Y" -> ["100-back", "100-breast", "100-fly", "100-free"] */
-function legsOf(relay) {
+export function relayLegs(relay) {
   const { distance, stroke } = parseEvent(relay);
   return MEDLEY.map((own) => `${distance / 4}-${stroke.startsWith('medley') ? own : 'free'}`);
 }
@@ -27,7 +27,7 @@ export const meetsFor = (store, teamId) =>
 const entrant = (scenario, person, { recruit, year, times, legTimes = times }) => ({
   id: person.id, name: fullName(person), recruit, year,
   times: pick(times, scenario.events),
-  legs: Object.fromEntries(scenario.relays.flatMap(legsOf).filter((leg) => legTimes[`${leg}-Y`]).map((leg) => [leg, legTimes[`${leg}-Y`]])),
+  legs: Object.fromEntries(scenario.relays.flatMap(relayLegs).filter((leg) => legTimes[`${leg}-Y`]).map((leg) => [leg, legTimes[`${leg}-Y`]])),
 });
 
 /** The meet as it was, without the coach's own entries. `team` and `meet` stay ids. */
@@ -62,25 +62,34 @@ export function makeScenario(store, { team, gender, meet, seniors }) {
     if (s) scenario.rivals[event].push({ id, name: s.name, team: s.team, time });
   }
   scenario.rivalRelays = Object.fromEntries(scenario.relays.map((event) => [event, []]));
+  const entries = new Map();
+  for (const id of [...swims.map((r) => r[1]), ...relays.flatMap((r) => r[4])]) entries.set(id, (entries.get(id) ?? 0) + 1);
   for (const relay of relays) {
     if (relay[1] === team) continue;
-    const refilled = refill(relay, squads.get(relay[1]));
+    const refilled = refill(relay, squads.get(relay[1]), entries, rules.total);
     if (refilled) scenario.rivalRelays[relay[3]].push({ team: relay[1], name: college.teamById.get(relay[1]).name, ...refilled });
   }
   return scenario;
 }
 
-/** A rival relay with its fastest remaining swimmers in place of anyone who left, or null when nobody can swim a leg. */
-function refill([, , , event, ids, times], squad) {
+/**
+ * A rival relay with its fastest remaining swimmers in place of anyone who left, or null when nobody can swim a leg.
+ * `entries` counts each swimmer's events at the meet, and grows here so swimmers under `most` are asked first.
+ */
+function refill([, , , event, ids, times], squad, entries, most) {
   const members = ids.map((id) => squad.find((s) => s.id === id));
   const legs = [...times];
-  for (const [i, leg] of legsOf(event).entries()) {
+  for (const [i, leg] of relayLegs(event).entries()) {
     if (members[i]) continue;
-    const free = squad.filter((s) => s.legs[leg] && !members.includes(s));
-    if (!free.length) return null;
+    const able = squad.filter((s) => s.legs[leg] && !members.includes(s));
+    if (!able.length) return null;
+    const rested = able.filter((s) => (entries.get(s.id) ?? 0) < most);
+    // With everyone at the limit, a rival would give up a race before a whole relay, so the fastest swims it.
+    const free = rested.length ? rested : able;
     members[i] = free.reduce((best, s) => (s.legs[leg] < best.legs[leg] ? s : best));
     legs[i] = members[i].legs[leg] - (i ? ROLLING_START : 0);
   }
+  for (const { id } of members) if (!ids.includes(id)) entries.set(id, (entries.get(id) ?? 0) + 1);
   return { members: members.map(({ id, name }) => ({ id, name })), time: sum(legs) };
 }
 
@@ -110,7 +119,7 @@ export function refusal(scenario, lineup, id, event, leg) {
   if (!swimmer) return 'Not on this team';
   const relay = scenario.relays.includes(event);
   if (!relay && !scenario.events.includes(event)) return 'Not an event at this meet';
-  if (!(relay ? swimmer.legs[legsOf(event)[leg]] : swimmer.times[event])) return 'No time to use';
+  if (!(relay ? swimmer.legs[relayLegs(event)[leg]] : swimmer.times[event])) return 'No time to use';
   const entered = lineup[relay ? 'relays' : 'events'][event] ?? [];
   if (entered.includes(id)) return relay ? 'Already in this relay' : 'Already in this event';
   const uses = (group) => Object.values(group).filter((ids) => ids.includes(id)).length;
@@ -163,7 +172,7 @@ function rankRelay(scenario, lineup, event) {
   const own = members.length === 4 && members.every(Boolean) ? [{
     team: scenario.team, name: scenario.teams.find((t) => t.team === scenario.team).name,
     members: members.map(({ id, name }) => ({ id, name })),
-    time: relayTime(legsOf(event).map((leg, i) => members[i].legs[leg])),
+    time: relayTime(relayLegs(event).map((leg, i) => members[i].legs[leg])),
   }] : [];
   return rank([...own, ...scenario.rivalRelays[event]], scenario.rules.relayPoints);
 }
@@ -226,23 +235,24 @@ export function whatChanged(before, after, scenario) {
 /** Points are multiplied by this, which every tie of up to ten divides, so the search adds whole numbers. */
 const WHOLE = 2520;
 
+/** Where in the lists of events and relays each search starts, since a different start can end in a better lineup. */
+const STARTS = [0, 1, 2, 3, 4];
+
 /**
- * Finds the entries that score the most. Recruits join one at a time, each search starting from the last answer and
- * only ever improving it, so adding a recruit at the end of the squad can never lower the points.
+ * Finds the entries that score the most. Recruits join one at a time. The last answer with the new recruit added is
+ * improved, fresh searches are run beside it, and the best is kept, so one more recruit can never lower the points.
  */
 export function automaticLineup(scenario, pins = {}) {
   const pinned = new Map(Object.entries(pins ?? {}).filter(([, events]) => Array.isArray(events)).map(([id, events]) => [Number(id), events]));
   const asked = scenario.events.map((event) => [event, [...pinned.keys()].filter((id) => pinned.get(id).includes(event))]);
-  const search = startSearch(scenario, cleanLineup(scenario, { events: Object.fromEntries(asked) }), pinned);
-  const options = allOptions(search);
-  for (const relay of search.relays) setFour(relay, cheapestFour(search, relay, Infinity, options));
-  improve(search);
-  scenario.squad.forEach((s, i) => {
-    if (search.active.includes(i)) return;
-    search.active.push(i);
-    improve(search);
-  });
-  return readSearch(scenario, search);
+  const start = startSearch(scenario, cleanLineup(scenario, { events: Object.fromEntries(asked) }), pinned);
+  const joining = scenario.squad.map((_, s) => s).filter((s) => !start.active.includes(s));
+  let best = bestOf(freshSearches(start, start.active));
+  for (const s of joining) {
+    const active = [...best.active, s];
+    best = bestOf([{ ...best, active }, ...freshSearches(start, active)]);
+  }
+  return readSearch(scenario, best);
 }
 
 /** Swimmers become positions in the squad. Lists of them are replaced, never changed, so an old state is cheap to keep. */
@@ -256,25 +266,36 @@ function startSearch(scenario, lineup, pinned) {
     const faster = squad.map((s) => rivals.filter((r) => r < s.times[event]).length);
     // Someone behind enough rivals can never score here, so they count as having no time (0), which saves a lot of work.
     const times = squad.map((s, i) => ((fixed[i] || faster[i] < rules.points.length) && s.times[event]) || 0);
-    return { times, on: own(event), faster, tied: times.map((time) => rivals.filter((r) => r === time).length + 1) };
+    return { event, times, on: own(event), faster, tied: times.map((time) => rivals.filter((r) => r === time).length + 1) };
   });
-  const entered = squad.map((_, s) => events.filter((e) => e.on.includes(s)).length);
   return {
     rules: { ...rules, perEvent: rules.perEvent ?? Infinity }, fixed, events,
     relays: scenario.relays.map((event) => ({
-      legs: legsOf(event).map((leg) => squad.map((s) => s.legs[leg] ?? 0)),
+      event, legs: relayLegs(event).map((leg) => squad.map((s) => s.legs[leg] ?? 0)),
       rivals: scenario.rivalRelays[event].map((r) => r.time), points: rules.relayPoints, four: null, worth: 0,
     })),
-    mostRelays: entered.map((n) => rules.total - n),
+    mostRelays: squad.map((_, s) => rules.total - events.filter((e) => e.on.includes(s)).length),
     active: squad.map((_, s) => s).filter((s) => fixed[s] || !squad[s].recruit),
   };
+}
+
+const freshSearches = (start, active) => STARTS.map((turn) => {
+  const turned = (list) => [...list.slice(turn), ...list.slice(0, turn)].map((item) => ({ ...item }));
+  const search = { ...start, active, events: turned(start.events), relays: turned(start.relays) };
+  for (const relay of search.relays) setFour(relay, fastestFour(search, relay, { easy: true }));
+  return search;
+});
+
+function bestOf(searches) {
+  searches.forEach(improve);
+  return searches.reduce((best, search) => (total(search) > total(best) ? search : best));
 }
 
 function readSearch(scenario, search) {
   const lineup = emptyLineup(scenario);
   const id = (s) => scenario.squad[s].id;
-  search.events.forEach((event, i) => { lineup.events[scenario.events[i]] = event.on.map(id); });
-  search.relays.forEach((relay, i) => { if (relay.worth) lineup.relays[scenario.relays[i]] = relay.four.map(id); });
+  for (const { event, on } of search.events) lineup.events[event] = on.map(id);
+  for (const { event, worth, four } of search.relays) if (worth) lineup.relays[event] = four.map(id);
   return lineup;
 }
 
@@ -315,35 +336,22 @@ function setFour(relay, four) {
   relay.worth = relayWorth(relay, four);
 }
 
-/** The points a swimmer gives up by joining a relay, because it leaves room for one event fewer. */
-function priceOf(search, relay, s, options) {
-  const others = relayCount(search, s) - Boolean(relay.four?.includes(s));
-  const room = roomFor(search, others + 1);
-  return search.fixed[s] || room === roomFor(search, others) ? 0 : options[room]?.points ?? 0;
-}
-
-/**
- * The fastest relay when each point its swimmers give up counts as `rate` hundredths, or null when nobody can swim a leg.
- * Four choices a leg are enough, as the other legs can take only three of them.
- */
-function cheapestFour(search, relay, rate, options) {
-  const cost = new Map();
-  for (const s of search.active) {
-    if (relayCount(search, s) - Boolean(relay.four?.includes(s)) >= search.mostRelays[s]) continue;
-    const price = priceOf(search, relay, s, options.get(s));
-    if (!price || rate < Infinity) cost.set(s, price && (price / WHOLE) * rate);
-  }
-  const choices = relay.legs.map((times) => [...cost].filter(([s]) => times[s]).map(([s, extra]) => [s, times[s] + extra])
-    .sort((a, b) => a[1] - b[1]).slice(0, 4));
-  if (choices.some((list) => !list.length)) return null;
-  // The least the legs from each one on could cost, to give up early on a slow start.
-  const rest = choices.map((_, leg) => sum(choices.slice(leg).map(([[, time]]) => time)));
+/** The fastest relay, or null when nobody can swim a leg. `easy` leaves out anyone who would give up points of their own. */
+function fastestFour(search, relay, { easy, skip } = {}) {
+  const free = search.active.filter((s) => {
+    const others = relayCount(search, s) - Boolean(relay.four?.includes(s));
+    if (s === skip || others >= search.mostRelays[s]) return false;
+    const room = roomFor(search, others + 1);
+    return !easy || search.fixed[s] || room === roomFor(search, others) || eventOptions(search, s).length <= room;
+  });
+  // Four choices a leg are enough, as the other legs can take only three of them.
+  const choices = relay.legs.map((times) => free.filter((s) => times[s]).sort((a, b) => times[a] - times[b]).slice(0, 4));
   let best = null;
   let least = Infinity;
-  const extend = (four, sofar) => {
-    if (sofar + (rest[four.length] ?? 0) >= least) return;
-    if (four.length === 4) [best, least] = [four, sofar];
-    else for (const [s, time] of choices[four.length]) if (!four.includes(s)) extend([...four, s], sofar + time);
+  const extend = (four, time) => {
+    if (time >= least) return;
+    if (four.length === 4) [best, least] = [four, time];
+    else for (const s of choices[four.length]) if (!four.includes(s)) extend([...four, s], time + relay.legs[four.length][s]);
   };
   extend([], 0);
   return best;
@@ -362,16 +370,15 @@ function eventOptions(search, s) {
   const { rules, events } = search;
   const options = [];
   for (const event of events) {
+    if (!event.times[s]) continue;
     const others = without(event.on, s);
-    if (!event.times[s] || others.length >= rules.perEvent) continue;
+    if (others.length >= rules.perEvent) continue;
     const points = gain(search, event, others, s);
     if (points > 0) options.push({ event, points, now: event.on.includes(s) });
   }
   // On equal points the swimmer keeps the event they have, so the search always ends.
   return options.sort((a, b) => b.points - a.points || b.now - a.now);
 }
-
-const allOptions = (search) => new Map(search.active.map((s) => [s, eventOptions(search, s)]));
 
 /** Gives one swimmer their best events. Returns whether anything changed. */
 function chooseEvents(search, s) {
@@ -386,7 +393,7 @@ function chooseEvents(search, s) {
 /** Puts one swimmer in a teammate's place, if the points go up once the teammate has their next best event. */
 function trade(search) {
   const { events, fixed, active } = search;
-  const options = allOptions(search);
+  const options = new Map(active.map((s) => [s, eventOptions(search, s)]));
   for (const event of events) for (const out of event.on) {
     if (fixed[out]) continue;
     const rest = without(event.on, out);
@@ -420,62 +427,24 @@ function nextEvent(search, out, next, left, into) {
   return points > (other?.points ?? 0) ? { event: left, points } : other;
 }
 
-/** Makes the first change to the relays that raises the points once the swimmers it touches choose events again. */
+/** Drops or rebuilds one relay, if the points go up once the swimmers it touches choose events again. */
 function changeRelay(search) {
+  const { events, relays } = search;
   const before = total(search);
-  const events = search.events.map((e) => e.on);
-  for (const changes of relayChanges(search)) {
-    const undo = changes.map(([relay]) => [relay, relay.four]);
-    const touched = new Set([...changes, ...undo].flatMap(([, four]) => four ?? []));
-    for (const [relay, four] of changes) setFour(relay, four);
-    for (const s of touched) chooseEvents(search, s);
-    if (total(search) > before) return true;
-    search.events.forEach((e, i) => { e.on = events[i]; });
-    for (const [relay, four] of undo) setFour(relay, four);
+  const swimming = events.map((e) => e.on);
+  for (const relay of relays) {
+    const { four } = relay;
+    // A slower relay can only pay when it leaves someone room for one more event of their own.
+    const held = (four ?? []).filter((s) => roomFor(search, relayCount(search, s)) < search.rules.individual);
+    const others = held.map((skip) => fastestFour(search, relay, { skip }));
+    for (const next of [fastestFour(search, relay, { easy: true }), fastestFour(search, relay), ...others, null]) {
+      if (String(next) === String(four)) continue;
+      setFour(relay, next);
+      for (const s of new Set([...(four ?? []), ...(next ?? [])])) chooseEvents(search, s);
+      if (total(search) > before) return true;
+      setFour(relay, four);
+      events.forEach((e, i) => { e.on = swimming[i]; });
+    }
   }
   return false;
-}
-
-/** What a point could be worth in hundredths of relay time: from nothing to more than any relay. */
-const RATES = [0, 10, 50, Infinity];
-
-/** Each change is a list of [relay, new four]. */
-function* relayChanges(search) {
-  const { relays, active, mostRelays } = search;
-  const options = allOptions(search);
-  for (const relay of relays) {
-    const fours = RATES.map((rate) => cheapestFour(search, relay, rate, options));
-    const different = new Map(fours.map((four) => [String(four), four]));
-    different.delete(String(relay.four));
-    for (const four of different.values()) yield [[relay, four]];
-    if (!relay.four) continue;
-    yield [[relay, null]];
-    for (const [leg, out] of relay.four.entries()) {
-      // A slower relay can only pay through one more event for the swimmer who leaves it.
-      const freed = priceOf(search, relay, out, options.get(out));
-      for (const into of active) {
-        if (!relay.legs[leg][into] || relay.four.includes(into) || relayCount(search, into) >= mostRelays[into]) continue;
-        const four = relay.four.with(leg, into);
-        if (relayWorth(relay, four) + freed > relay.worth) yield [[relay, four]];
-      }
-    }
-  }
-  yield* legExchanges(relays.filter((r) => r.four));
-}
-
-/** Two swimmers change places, in one relay or between two. */
-function* legExchanges(relays) {
-  const places = relays.flatMap((relay) => relay.four.map((s, leg) => ({ relay, s, leg })));
-  for (const a of places) for (const b of places) {
-    if (a.s >= b.s || !a.relay.legs[a.leg][b.s] || !b.relay.legs[b.leg][a.s]) continue;
-    if (a.relay === b.relay) {
-      const four = a.relay.four.with(a.leg, b.s).with(b.leg, a.s);
-      if (relayWorth(a.relay, four) > a.relay.worth) yield [[a.relay, four]];
-    } else if (!a.relay.four.includes(b.s) && !b.relay.four.includes(a.s)) {
-      const fours = [a.relay.four.with(a.leg, b.s), b.relay.four.with(b.leg, a.s)];
-      if (relayWorth(a.relay, fours[0]) + relayWorth(b.relay, fours[1]) > a.relay.worth + b.relay.worth) {
-        yield [[a.relay, fours[0]], [b.relay, fours[1]]];
-      }
-    }
-  }
 }

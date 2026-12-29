@@ -14,7 +14,7 @@ Everything runs in `demo/`, on invented data.
 - Automatic and manual lineups. Coaches can put a recruit in the events they want.
 
 Claude's choices, which Andrew can change: men and women; seniors leave every team, not only the coach's;
-recruits use their best yards time to date; relays count; "before" is the best lineup without the recruits,
+recruits use their best yards time to date; relays count; "before" is the automatic lineup without the recruits,
 so the difference is what the recruits add.
 
 ## Data: `core.json` key `college`
@@ -76,9 +76,11 @@ an unfinished relay scores nothing. It is plain JSON, so it can be saved.
   Recruits use their best time to date. Without a time, a swimmer cannot be entered.
 - A relay leg is the swimmer's own 50 (`fifties`), 100 or 200 time, less 45 hundredths for legs 2 to 4.
 - Rivals keep the swims they made at that meet. Without seniors, their swims go and everyone below moves up. A
-  rival relay that loses a senior takes the team's fastest remaining swimmer for that leg.
+  rival relay that loses a senior takes the team's fastest remaining swimmer for that leg, from those still under the limit on
+  events if there are any.
 - Ties share the place and split the points. Points can be fractions.
-- The automatic lineup always obeys the rules, gives the same answer every time, and finishes in under 50 ms.
+- The automatic lineup always obeys the rules, and gives the same answer every time. It searches from several starting orders
+  and keeps the best. It can still miss the true best by a few points. With 8 recruits it takes under 100 ms.
 
 ## Page
 

@@ -4,7 +4,7 @@ import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
 import { readQuestion } from './reader.js';
 import { followCoach, readPlan } from './planner.js';
-import { coachTeam, remember, shortlist, toggleStar } from './saved.js';
+import { coachTeam, remember, rereadPlans, shortlist, toggleStar } from './saved.js';
 import { desk, listenForPlans } from './whatif-events.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
 import { coachPage } from './pages/coach.js';
@@ -239,6 +239,11 @@ document.addEventListener('click', onClick);
 page.addEventListener('change', onChange);
 listenForPlans(page, () => store, show);
 addEventListener('hashchange', () => { if (store) show(); });
+addEventListener('storage', ({ key }) => {
+  if (key !== 'touchpad-plans') return;
+  rereadPlans();
+  if (store && location.hash === '#whatif') show();
+});
 
 const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => ({ question: ask.question, filters: ask.filters, unread: ask.unread, corrected: ask.corrected, readBy: ask.readBy, typed: box.value }));

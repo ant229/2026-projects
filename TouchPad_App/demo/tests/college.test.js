@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { finalFor, returningScorers, useTeam } from '../app/data.js';
+import { makeScenario, meetsFor } from '../app/whatif.js';
 import { store } from './helpers.js';
 
 const { college } = store;
@@ -182,5 +183,12 @@ test('college: the generator gives exactly the files in data/, every time', { sk
     }
   } finally {
     rmSync(folder, { recursive: true });
+  }
+});
+
+test('no rival loses a relay when the seniors are left out', () => {
+  for (const { id } of store.college.teams) for (const gender of ['F', 'M']) for (const meet of meetsFor(store, id)) {
+    const scenario = makeScenario(store, { team: id, gender, meet: meet.id, seniors: false });
+    for (const relay of scenario.relays) assert.equal(scenario.rivalRelays[relay].length, meet.teams.length - 1);
   }
 });

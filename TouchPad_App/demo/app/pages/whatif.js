@@ -1,12 +1,12 @@
 import { linesOf, scoreOf } from '../data.js';
 import {
-  clock, count, day, eventName, fullName, html, parseEvent, people,
+  clock, count, day, eventName, fullName, html, people,
 } from '../format.js';
 import {
-  available, bestRecruits, eventsOf, fixedEntries, legsOf, LIMIT,
+  available, bestRecruits, eventsOf, fixedEntries, LIMIT,
 } from '../planner.js';
 import { shortlist } from '../saved.js';
-import { placings, refusal, whatChanged } from '../whatif.js';
+import { placings, refusal, relayLegs, whatChanged } from '../whatif.js';
 import { GENDERS } from './browse.js';
 import { options, ordinal } from './shared.js';
 
@@ -61,7 +61,7 @@ function answer(now) {
       ${after.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${s.name}${bar(s, old.get(s.team).points, after.standings[0].points, s.team === team.id)}</td>
         <td class="n">${points(old.get(s.team).points)}<small>${ordinal(old.get(s.team).place)}</small></td><td class="n"><b>${points(s.points)}</b><small>${ordinal(s.place)}</small></td></tr>`)}
     </tbody></table>
-    <p class="note">Before is ${team.name}’s best lineup without recruits. ${gain(now) > 0 && 'The last part of its bar is what this plan adds.'} ${meet.kind !== 'dual' && 'Other teams lose points when a recruit finishes ahead of them.'}</p></section>`;
+    <p class="note">Before is ${team.name}’s automatic lineup without recruits. ${gain(now) > 0 && 'The last part of its bar is what this plan adds.'} ${meet.kind !== 'dual' && 'Other teams lose points when a recruit finishes ahead of them.'}</p></section>`;
 }
 
 /** From zero, so length is points. The coach's own bar shows its gain as a second part. */
@@ -152,6 +152,7 @@ function lineupSection(now) {
     <fieldset class="modes"><legend class="sr">How the lineup is made</legend>${mode('automatic', 'Automatic')}${mode('manual', 'Manual')}</fieldset>
     <p class="note">${plan.manual ? 'You choose every swimmer. Switching to Automatic keeps this lineup for later.' : 'Refills after each change, around the events you ticked for recruits.'}
       Each swimmer can swim ${individual} individual events and ${total} with relays.${perEvent && ` Each team can enter ${perEvent} per event.`}</p>
+    ${plan.manual && plan.madeFor !== plan.meet && html`<p class="warn">You made this lineup for another meet, so some events may be empty here.</p>`}
     ${plan.manual && leftOut(plan.lineup, now.lineup)}
     ${plan.manual && html`<button class="button quiet" id="restart" data-do="restart">Replace with the automatic lineup</button>`}
     <div class="events">${scenario.events.map((event) => eventBlock(now, event))}</div>
@@ -168,14 +169,14 @@ function leftOut(saved, lineup) {
 const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">recruit</b>`}`;
 
 function eventBlock({ plan, scenario, lineup, after, team }, event) {
-  const entries = (after.events[event] ?? []).filter((x) => x.team === team.id && lineup.events[event]?.includes(x.id));
+  const entries = after.events[event].filter((x) => x.team === team.id);
   const squad = new Map(scenario.squad.map((s) => [s.id, s]));
   const name = eventName(event);
   return html`<div><h3>${name}</h3>${entries.length ? html`<table><thead class="sr"><tr><th>Place</th><th>Swimmer</th><th>Time</th><th>Points</th>${plan.manual && html`<th>Take out</th>`}</tr></thead><tbody>
     ${entries.map((x) => html`<tr><td>${ordinal(x.place)}</td><td>${nameOf(squad.get(x.id))}</td><td class="n">${clock(x.time)}</td><td class="n"><b>${points(x.points)}</b></td>
       ${plan.manual && html`<td class="n"><button class="out" data-do="entry" data-event="${event}" data-id="${x.id}" aria-label="Take ${x.name} out of the ${name}">×</button></td>`}</tr>`)}</tbody></table>` : html`<p class="note">Nobody entered</p>`}
     ${plan.manual && html`<div class="enter"><select id="enter-${event}" aria-label="Swimmer to add to the ${name}"><option value="">Choose a swimmer</option>
-      ${candidates(scenario.squad.filter((s) => !lineup.events[event]?.includes(s.id)), (s) => refusal(scenario, lineup, s.id, event), (s) => s.times[event])}</select><button class="button quiet" data-do="entry" data-event="${event}" aria-label="Add to the ${name}">Add</button></div>`}</div>`;
+      ${candidates(scenario.squad.filter((s) => !lineup.events[event].includes(s.id)), (s) => refusal(scenario, lineup, s.id, event), (s) => s.times[event])}</select><button class="button quiet" data-do="entry" data-event="${event}" aria-label="Add to the ${name}">Add</button></div>`}</div>`;
 }
 
 /** Who can be chosen, fastest first, then who cannot and why. */
@@ -193,18 +194,17 @@ const legName = (event, leg) => (event.includes('medley') ? MEDLEY[leg] : `Leg $
 function relayBlock({ plan, scenario, lineup, after, team }, event) {
   const result = after.relays[event]?.find((r) => r.team === team.id);
   const squad = new Map(scenario.squad.map((s) => [s.id, s]));
-  const legs = legsOf(lineup, event);
+  const legs = lineup.relays[event];
   return html`<div><h3>${eventName(event)}</h3>
     <p>${result ? html`${ordinal(result.place)}, ${clock(result.time)}, <b>${points(result.points)} points</b>` : 'Needs four swimmers to score'}</p>
     <table class="legs"><tbody>${legs.map((id, leg) => html`<tr><td>${legName(event, leg)}</td><td>${plan.manual ? legPicker(scenario, lineup, event, leg) : id ? nameOf(squad.get(id)) : 'Nobody'}</td></tr>`)}</tbody></table></div>`;
 }
 
 function legPicker(scenario, lineup, event, leg) {
-  const legs = legsOf(lineup, event);
+  const legs = lineup.relays[event];
   // The swimmer in this leg gives it up, so their place does not count against anyone.
   const open = { ...lineup, relays: { ...lineup.relays, [event]: legs.with(leg, null) } };
-  const { distance, stroke } = parseEvent(event);
-  const key = `${distance / 4}-${stroke.includes('medley') ? MEDLEY[leg].toLowerCase() : 'free'}`;
+  const key = relayLegs(event)[leg];
   return html`<select id="leg-${event}-${leg}" data-leg="${leg}" data-event="${event}" aria-label="${eventName(event)}, ${legName(event, leg)}"><option value="">Nobody</option>
     ${candidates(scenario.squad, (s) => refusal(scenario, open, s.id, event, leg), (s) => s.legs[key], legs[leg])}</select>`;
 }

@@ -69,10 +69,12 @@ export function resultsPage(store, state) {
       ${corrected.length > 0 && html`<p class="note">Read ${corrected.map(([typed, readAs]) => `“${typed}” as “${readAs}”`).join(', ')}.</p>`}
       ${unread.length > 0 && html`<p class="warn" role="alert"><b>Not used in this search:</b> ${unread.join(', ')}. ${state.readBy === 'claude' ? 'The data has nothing to match this.' : 'Try saying it another way.'} ${retry(state)}</p>`}
       ${missing.length > 0 && html`<p class="warn" role="alert">The sample data has no swimmers from ${missing.join(', ')}. It covers ${Object.keys(store.regions).join(', ')}.</p>`}
-      ${rows.length ? table(store, shown, since) : html`<p class="lead">Remove a filter above to widen the search.</p>`}
+      ${rows.length ? table(store, shown, since) : html`<p class="lead">${noGaps(store, f) ? `${store.program.name} already has two returning scorers in every event.` : 'Remove a filter above to widen the search.'}</p>`}
       ${rows.length > shown.length && html`<button class="button quiet" data-more="${shown.length + PAGE}">Show ${Math.min(PAGE, rows.length - shown.length)} more</button>`}
     </section>`;
 }
+
+const noGaps = (store, f) => f.needs && (f.gender ? [f.gender] : ['M', 'F']).every((g) => !store.gaps[g].length);
 
 /** One column per requirement, headed by its event when every row answers it with the same one. */
 function timeColumns(rows) {

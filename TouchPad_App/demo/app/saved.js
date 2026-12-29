@@ -34,6 +34,8 @@ export function saveCoach(teamId) {
 
 /** What if plans as they were saved: { teamId: { gender, F: plan, M: plan } }. Check them before use. */
 export const plans = load('touchpad-plans', {});
+/** Another tab saved a plan, so this tab must not write over it with an older one. */
+export const rereadPlans = () => { Object.assign(plans, load('touchpad-plans', {})); };
 export function savePlan(teamId, gender, plan) {
   plans[teamId] = { ...plans[teamId], gender, [gender]: plan };
   save('touchpad-plans', plans);

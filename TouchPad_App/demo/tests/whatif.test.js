@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  automaticLineup, cleanLineup, makeScenario, meetsFor, placings, refusal, scoreMeet, suggestions, whatChanged, withRecruits,
+  automaticLineup, cleanLineup, makeScenario, meetsFor, placings, refusal, relayLegs, scoreMeet, suggestions, whatChanged, withRecruits,
 } from '../app/whatif.js';
 import { store } from './helpers.js';
 
@@ -88,6 +88,32 @@ test('a rival relay that loses a senior takes the fastest swimmer left', () => {
   assert.deepEqual(relay.members.map((m) => m.id), [22, 25, 23, 24]);
   assert.equal(relay.time, 2110 + 2355 + 2160 + 2260);
   assert.equal(small(true).rivalRelays[RELAY][0].time, 2110 + 1950 + 2160 + 2260);
+});
+
+test('a rival at the limit of events is not asked to swim another relay', () => {
+  const { college } = league;
+  const withLimit = (total) => makeScenario({
+    ...league,
+    college: {
+      ...college, swimmers: [...swimmers, person(26, 2, 'FR', 2600)],
+      meetById: byId([{ id: 7, teams: [1, 2, 3], rules: { ...rules, total } }]),
+      results: [[7, 22, FREE, 2100]],
+      relays: [
+        [7, 2, 'M', RELAY, [22, 21, 23, 24], [2110, 1950, 2160, 2260]],
+        [7, 2, 'M', MEDLEY, [22, 23, 24, 21], [2400, 2800, 2500, 1900]],
+      ],
+    },
+  }, { team: 1, gender: 'M', meet: 7, seniors: false }).rivalRelays;
+  const members = (relays) => [RELAY, MEDLEY].map((event) => relays[event].map((r) => r.members.map((m) => m.id)));
+  assert.deepEqual(members(withLimit(2)), [[[22, 25, 23, 24]], [[22, 23, 24, 25]]]);
+  // With one event each, 25 is used up by the first relay, so 26 swims the second.
+  assert.deepEqual(members(withLimit(1)), [[[22, 25, 23, 24]], [[22, 23, 24, 26]]]);
+  assert.equal(withLimit(1)[MEDLEY][0].time, 2400 + 2800 + 2500 + 2555);
+});
+
+test('relay legs are named by distance and stroke', () => {
+  assert.deepEqual(relayLegs('400-medley-relay-Y'), ['100-back', '100-breast', '100-fly', '100-free']);
+  assert.deepEqual(relayLegs('800-free-relay-Y'), ['200-free', '200-free', '200-free', '200-free']);
 });
 
 test('standings count events and relays for every team', () => {
@@ -308,6 +334,19 @@ test('adding a recruit never lowers the automatic points', () => {
     const ids = top(base, 6);
     const totals = ids.map((_, i) => pointsOf(withRecruits(base, store, ids.slice(0, i + 1))));
     assert.ok(totals.every((points, i) => points >= (i ? totals[i - 1] : before) - close), totals.join());
+  }
+});
+
+test('listing the squad, events and relays in another order finds at most 2 more points', () => {
+  // The first two are cases where a single search used to stop 8 or more points short.
+  for (const [team, gender, kind] of [[11, 'M', 'invitational'], [2, 'F', 'championship'], ...cases]) {
+    const scenario = real(team, gender, kind);
+    const points = pointsOf(scenario);
+    for (let turn = 1; turn < 6; turn++) {
+      const turned = (list) => [...list.slice(turn), ...list.slice(0, turn)].reverse();
+      const other = { ...scenario, squad: turned(scenario.squad), events: turned(scenario.events), relays: turned(scenario.relays) };
+      assert.ok(pointsOf(other) <= points + 2 + close, `${team} ${gender} ${kind}: ${pointsOf(other)} against ${points}`);
+    }
   }
 });
 

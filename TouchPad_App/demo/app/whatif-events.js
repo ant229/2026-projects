@@ -8,6 +8,8 @@ const $ = (id) => document.getElementById(id);
 /** What the page remembers for this visit only: the typed name, a message, and which recruits show every event. */
 export const desk = { typed: '', notice: null, open: new Set() };
 
+const clearDesk = () => Object.assign(desk, { typed: '', notice: null });
+
 function focusOn(id, block) {
   $(id)?.focus({ preventScroll: true });
   if (block) $(id)?.scrollIntoView({ block });
@@ -30,10 +32,11 @@ export function listenForPlans(page, getStore, show) {
 
   const clicks = {
     coach({ id }) {
+      clearDesk();
       followCoach(getStore(), id);
       if (location.hash === '#whatif') show(); else location.hash = 'whatif';
     },
-    leave() { followCoach(getStore(), 0); show(); focusOn('page'); },
+    leave() { clearDesk(); followCoach(getStore(), 0); show(); focusOn('page'); },
     try({ id }) { desk.notice = tryRecruit(getStore(), id); location.hash = 'whatif'; },
     answer() { focusOn('answer', 'start'); },
     add({ id }) { add(id); },
@@ -54,7 +57,7 @@ export function listenForPlans(page, getStore, show) {
   });
   page.addEventListener('change', ({ target }) => {
     const { pickPlan, pin, leg, event, id } = target.dataset;
-    if (pickPlan === 'gender') { chooseGender(getStore(), target.value); show(); } else if (pickPlan) change(pickPlan, { value: target.value });
+    if (pickPlan === 'gender') { clearDesk(); chooseGender(getStore(), target.value); show(); } else if (pickPlan) change(pickPlan, { value: target.value });
     else if (pin) change('pin', { event: pin, id: Number(id) });
     else if (leg) change('leg', { event, leg: Number(leg), value: target.value });
     else if ('mode' in target.dataset) change(target.value);

@@ -291,7 +291,7 @@ async function download(file, bytes, patience, onBytes, fresh) {
 function parseCore(text) {
   try {
     const core = JSON.parse(text);
-    if (core.bytes.swims && core.bytes.relays) return core;
+    if (core.bytes.swims && core.bytes.relays && core.college) return core;
   } catch { /* cut short or out of date: both are reported below */ }
   throw new Interrupted('Only part of the sample data arrived');
 }

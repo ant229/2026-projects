@@ -37,7 +37,7 @@ export function cleanPlan(store, gender, saved) {
   const pins = Object.fromEntries(Object.entries(lists(raw.pins)).filter(([id]) => recruits.includes(Number(id)))
     .map(([id, events]) => [id, [...new Set(events)].filter((e) => store.lines.get(Number(id))?.has(e)).slice(0, meet.rules.individual)]));
   const lineup = isObject(raw.lineup) ? { events: lists(raw.lineup.events), relays: lists(raw.lineup.relays) } : null;
-  return { meet: meet.id, seniors: raw.seniors === true, recruits, pins, manual: raw.manual === true && lineup !== null, lineup };
+  return { meet: meet.id, seniors: raw.seniors === true, recruits, pins, manual: raw.manual === true && lineup !== null, lineup, madeFor: raw.madeFor };
 }
 
 export const genderOf = () => (plans[coachTeam]?.gender === 'M' ? 'M' : 'F');
@@ -103,7 +103,7 @@ const toggled = (list, item) => (list.includes(item) ? list.filter((x) => x !== 
 
 function toggleEntry(now, event, id) {
   const { events } = now.lineup;
-  return { lineup: { ...now.lineup, events: { ...events, [event]: toggled(events[event] ?? [], id) } } };
+  return { lineup: { ...now.lineup, events: { ...events, [event]: toggled(events[event], id) } } };
 }
 
 /** Each takes what is on the page and what was chosen, and returns the parts of the plan that change. */
@@ -122,14 +122,15 @@ const CHANGES = {
   restart: ({ plan, scenario }) => ({ lineup: automaticLineup(scenario, plan.pins) }),
   entry: (now, { event, id }) => toggleEntry(now, event, id),
   leg: ({ lineup }, { event, leg, value }) => ({
-    lineup: { ...lineup, relays: { ...lineup.relays, [event]: legsOf(lineup, event).with(leg, Number(value) || null) } },
+    lineup: { ...lineup, relays: { ...lineup.relays, [event]: lineup.relays[event].with(leg, Number(value) || null) } },
   }),
 };
-export const legsOf = (lineup, event) => lineup.relays[event] ?? [null, null, null, null];
 
 export function changePlan(store, name, choice) {
   const now = readPlan(store);
-  savePlan(coachTeam, now.gender, { ...now.plan, ...CHANGES[name](now, choice) });
+  const changes = CHANGES[name](now, choice);
+  if (changes.lineup) changes.madeFor = now.plan.lineup && name === 'manual' ? now.plan.madeFor : now.plan.meet;
+  savePlan(coachTeam, now.gender, { ...now.plan, ...changes });
 }
 export const chooseGender = (store, gender) => savePlan(coachTeam, gender, planOf(store, gender));
 

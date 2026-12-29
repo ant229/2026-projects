@@ -171,6 +171,7 @@ export function search(store, f) {
     if (f.scoringEvents && scoringLines(store, s).length < f.scoringEvents) continue;
     if (f.similarTo && (!target || s === target || s.g !== target.g)) continue;
 
+    if (f.needs && !store.gaps[s.g].length) continue; // an empty list of events would mean any event
     const wants = f.needs ? [...f.wants, { events: store.gaps[s.g], final: 'C' }] : f.wants;
     const matches = wants.map((want) => satisfy(store, s, want, sort === 'drop'));
     if (matches.includes(null)) continue;
