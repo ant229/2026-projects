@@ -56,14 +56,24 @@ Things to know:
 3. `clean()` in `app/filters.js` drops anything that is not a real filter, and `search()` finds the swimmers.
 4. The page shows the filters it used, who read the question, and anything it could not use.
 
+## What if
+
+A coach picks themselves from a menu, adds recruits, and sees the change in points, places and lineup
+at a meet from last season. The menu stands in for sign-in and protects nothing: in the real product a
+coach's account opens this, checked on the server, and swimmers never see it.
+`../docs/what-if.md` has the rules, the data and the choices behind it.
+
 ## Where things are
 
 | File | What it does |
 | --- | --- |
 | `make_data.py` | Invents four seasons: 528 swimmers, 72 teams, 221 meets, about 68,000 swims with splits, and relays |
+| `make_college.py` | Invents two college conferences: 12 teams, 528 swimmers, 22 meets and their coaches |
 | `app/data.js` | Loads the data and works out best times, drops, pacing and points |
 | `app/filters.js` | The search |
 | `app/reader.js`, `app/claude.js` | The two question readers |
+| `app/whatif.js` | What if: scores a meet, places recruits and builds the best lineup |
+| `app/planner.js`, `app/whatif-events.js` | What if: the coach's saved plan, and what each click changes |
 | `app/charts.js` | The charts |
 | `app/pages/` | The pages |
 | `api/` | The site's three addresses: data files, Claude reading, and status |

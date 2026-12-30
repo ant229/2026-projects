@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import {
+  available, changePlan, chooseGender, cleanPlan, eventsOf, followCoach, LIMIT, onRoster, planOf, readPlan, toggleRoster,
+} from '../app/planner.js';
+import { clean, search } from '../app/filters.js';
+import { readQuestion } from '../app/reader.js';
+import { coachTeam, plans } from '../app/saved.js';
+import { foundRecruits } from '../app/pages/add-recruit.js';
+import { store } from './helpers.js';
+
+const HALLAM = 1;
+const WEXMOOR = 8;
+const FREE = '200-free-Y';
+const BACK = '200-back-Y';
+const FLY = '200-fly-Y';
+
+const now = () => readPlan(store);
+const change = (name, choice) => changePlan(store, name, choice);
+/** Uncommitted recruits with times in all of these events. */
+const recruits = (gender, ...events) => store.swimmers
+  .filter((s) => s.g === gender && !s.commit && events.every((e) => store.lines.get(s.id)?.has(e))).map((s) => s.id);
+const [ann, bea] = recruits('F', FREE, BACK, FLY);
+const [cal] = recruits('M', FREE);
+
+beforeEach(() => {
+  for (const team of Object.keys(plans)) delete plans[team];
+  followCoach(store, HALLAM);
+});
+
+test('a new plan is the last championship without seniors, on every team', () => {
+  for (const { id, conference } of store.college.teams) {
+    followCoach(store, id);
+    const { plan, meet, gender, before, after } = now();
+    assert.deepEqual([meet.kind, meet.conference, plan.seniors, plan.manual, plan.recruits, gender], ['championship', conference, false, false, [], 'F']);
+    assert.ok(before.scenario.squad.every((s) => s.year !== 'SR'));
+    assert.deepEqual(after.standings, before.score.standings);
+  }
+});
+
+test('a recruit committed to another college is refused, and one committed here is not', () => {
+  const { id, g, commit } = store.swimmers.find((s) => s.commit);
+  const offered = () => [
+    cleanPlan(store, g, { recruits: [id] }).recruits.includes(id),
+    available(store, g, { recruits: [] }).some((s) => s.id === id),
+  ];
+  assert.deepEqual(offered(), [false, false]);
+  followCoach(store, store.college.teams.find((t) => t.name === commit).id);
+  assert.deepEqual(offered(), [true, true]);
+});
+
+test('a damaged or out-of-date saved plan falls back to what can still be used', () => {
+  const fresh = cleanPlan(store, 'F', undefined);
+  for (const bad of [null, 7, 'x', [], { meet: 14, seniors: 'yes', recruits: 'x', pins: [], manual: true, lineup: [] }]) {
+    assert.deepEqual(cleanPlan(store, 'F', bad), fresh);
+  }
+  const { recruits: ids, pins } = cleanPlan(store, 'F', {
+    recruits: [ann, ann, cal, 99999, '1', null], pins: { [ann]: [FREE, FREE, 'nonsense', null], [bea]: [FREE], [cal]: 3 },
+  });
+  assert.deepEqual([ids, pins], [[ann], { [ann]: [FREE] }]);
+
+  plans[HALLAM] = { gender: 'Q', F: { recruits: [ann], manual: true, lineup: { events: { [FREE]: [ann, ann, null, {}], junk: [1], [BACK]: 5 }, relays: { x: [1] } } } };
+  assert.equal(now().gender, 'F');
+  assert.deepEqual(now().lineup.events[FREE], [ann]);
+  assert.deepEqual(now().lineup.events[BACK], []);
+  plans[HALLAM] = 'x';
+  assert.deepEqual(now().plan, fresh);
+});
+
+test('ticking an event fixes exactly the events a recruit swims, until it is undone', () => {
+  change('add', { id: ann });
+  const chosen = eventsOf(now().lineup, ann);
+  const other = [FREE, BACK, FLY].find((e) => !chosen.includes(e));
+  if (chosen.length === 3) change('pin', { id: ann, event: chosen[0] });
+  const kept = eventsOf(now().lineup, ann);
+  change('pin', { id: ann, event: other });
+  assert.deepEqual(eventsOf(now().lineup, ann).sort(), [...kept, other].sort());
+  for (const event of eventsOf(now().lineup, ann)) change('pin', { id: ann, event });
+  assert.deepEqual(eventsOf(now().lineup, ann), []);
+  change('unpin', { id: ann });
+  assert.deepEqual(eventsOf(now().lineup, ann), chosen);
+
+  change('pin', { id: ann, event: other });
+  change('remove', { id: ann });
+  change('add', { id: ann });
+  assert.deepEqual(now().plan.pins, {}, 'a recruit taken out and added again starts afresh');
+});
+
+test('manual work waits while the lineup is automatic, and a restart replaces it', () => {
+  change('add', { id: ann });
+  const automatic = now().lineup;
+  change('manual');
+  assert.deepEqual(now().lineup, automatic, 'manual starts from the automatic lineup');
+  const [out] = automatic.events[FREE];
+  change('entry', { event: FREE, id: out });
+  change('leg', { event: '400-free-relay-Y', leg: 1, value: '' });
+  const mine = now().lineup;
+  assert.ok(!mine.events[FREE].includes(out));
+  assert.equal(mine.relays['400-free-relay-Y'][1], null);
+
+  change('automatic');
+  assert.deepEqual(now().lineup, automatic);
+  change('manual');
+  assert.deepEqual(now().lineup, mine);
+  change('restart');
+  assert.deepEqual([now().plan.manual, now().lineup], [true, automatic]);
+});
+
+test('a manual lineup remembers the meet it was made for', () => {
+  const { id } = now().meet;
+  change('manual');
+  change('meet', { value: '3' });
+  assert.deepEqual([now().plan.madeFor, now().meet.id], [id, 3]);
+  change('restart');
+  assert.equal(now().plan.madeFor, 3);
+});
+
+test('a team with no gaps gets nobody from a question about gaps', () => {
+  followCoach(store, store.college.teams.find((t) => t.name === 'Cindervale State').id);
+  const { filters } = readQuestion('Uncommitted women who fill our gaps', store);
+  assert.deepEqual([store.gaps.F, search(store, clean(filters, store)).rows], [[], []]);
+});
+
+test('a plan stops at the recruit limit, and a swimmer can come off it again', () => {
+  const ids = recruits('F', FREE).slice(0, LIMIT + 1);
+  for (const id of ids) toggleRoster(store, id);
+  assert.deepEqual(now().plan.recruits, ids.slice(0, LIMIT));
+  toggleRoster(store, ids[0]);
+  assert.equal(onRoster(store, store.swimmerById.get(ids[0])), false);
+  assert.equal(cleanPlan(store, 'F', { recruits: ids }).recruits.length, LIMIT);
+});
+
+test('each coach has a plan for women and one for men', () => {
+  toggleRoster(store, ann);
+  toggleRoster(store, cal);
+  assert.deepEqual([now().gender, now().plan.recruits], ['M', [cal]], 'a recruit opens the plan for their gender');
+  change('meet', { value: '3' });
+  chooseGender(store, 'F');
+  assert.deepEqual([now().plan.recruits, now().meet.kind], [[ann], 'championship']);
+
+  followCoach(store, WEXMOOR);
+  assert.deepEqual([now().team.id, now().plan.recruits], [WEXMOOR, []]);
+  toggleRoster(store, bea);
+  followCoach(store, HALLAM);
+  assert.deepEqual(planOf(store, 'F').recruits, [ann]);
+  assert.deepEqual([planOf(store, 'M').recruits, planOf(store, 'M').meet], [[cal], 3]);
+});
+
+test('the rest of the app follows the coach, and leaving goes back to the sample team', () => {
+  toggleRoster(store, ann);
+  followCoach(store, WEXMOOR);
+  assert.deepEqual([store.program.name, store.program.conference], ['Wexmoor University', 'Lantern Valley Conference']);
+  followCoach(store, 0);
+  assert.deepEqual([coachTeam, store.program.name], [0, 'Hallam Valley University']);
+  followCoach(store, 999);
+  assert.equal(coachTeam, 0, 'a team that no longer exists is no coach');
+  followCoach(store, HALLAM);
+  assert.deepEqual(now().plan.recruits, [ann], 'the plan is still there on return');
+});
+
+test('What if finds swimmers by the same filters as the main search', () => {
+  const names = (typed) => String(foundRecruits(store, now(), typed));
+  assert.match(names('under 1:55 in the 200 free'), /swimmers fit\. These are the first 6/);
+  assert.match(names('men under 48 in the 100 free'), /for the women’s team/);
+  assert.match(names('zzzz'), /Nobody by that name/);
+  assert.match(names('<b>x</b>'), /Nobody by that name/);
+});

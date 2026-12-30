@@ -52,8 +52,8 @@ test('a file cut short is an error, never a smaller list of swimmers', async () 
 });
 
 test('an out-of-date or cut-off first file is fetched again, past the cache', async () => {
-  const old = JSON.stringify({ ...JSON.parse(file('data/core.json')), bytes: undefined });
-  for (const bad of [old, file('data/core.json').subarray(0, 5000)]) {
+  const without = (key) => JSON.stringify({ ...JSON.parse(file('data/core.json')), [key]: undefined });
+  for (const bad of [without('bytes'), without('college'), file('data/core.json').subarray(0, 5000)]) {
     serve((name, attempt, { cache }) => (name.includes('core') && cache !== 'reload' ? new Response(bad) : null));
     assert.equal((await load()).swimCount, store.swimCount);
   }

@@ -18,7 +18,7 @@ async function insert(client, table, columns, records) {
   const names = Object.keys(columns).join(', ');
   const types = Object.entries(columns).map(([name, type]) => `${name} ${type}`).join(', ');
   for (let i = 0; i < records.length; i += BATCH) {
-    await client.query(`INSERT INTO touchpad.${table} (${names}) SELECT ${names} FROM jsonb_to_recordset($1::jsonb) AS r (${types})`,
+    await client.query(`INSERT INTO touchpad.${table} (${names}) SELECT ${names} FROM json_to_recordset($1::json) AS r (${types})`,
       [JSON.stringify(records.slice(i, i + BATCH))]);
   }
 }
@@ -63,8 +63,8 @@ async function fill(client, core, swimsCsv, relaysCsv, version) {
   }, relays);
   await insert(client, 'relay_legs', { relay_id: 'int', leg: 'int', swimmer_id: 'int', legtime: 'numeric' },
     relays.flatMap((r) => r.members.map((swimmer, i) => ({ relay_id: r.id, leg: i + 1, swimmer_id: swimmer, legtime: seconds(r.legs[i]) }))));
-  await insert(client, 'dataset', { source: 'text', version: 'text', as_of: 'date', regions: 'jsonb', reference: 'jsonb', program: 'jsonb' },
-    [{ source: 'sample', version, as_of: core.asOf, regions: core.regions, reference: core.reference, program: core.program }]);
+  await insert(client, 'dataset', { source: 'text', version: 'text', as_of: 'date', regions: 'jsonb', reference: 'json', college: 'jsonb' },
+    [{ source: 'sample', version, as_of: core.asOf, regions: core.regions, reference: core.reference, college: core.college }]);
 }
 
 export async function loadDatabase(address) {

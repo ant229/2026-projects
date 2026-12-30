@@ -95,8 +95,8 @@ CREATE TABLE dataset (
     version     TEXT NOT NULL,
     as_of       DATE NOT NULL,
     regions     JSONB NOT NULL,
-    reference   JSONB NOT NULL,          -- times worth 1000 points
-    program     JSONB NOT NULL,          -- the coach's own team: roster and conference scoring times
+    reference   JSON NOT NULL,           -- times worth 1000 points; JSON, not JSONB, keeps the events in order
+    college     JSONB NOT NULL,          -- the college conferences and their last season
     loaded_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

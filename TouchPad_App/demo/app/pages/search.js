@@ -2,7 +2,7 @@ import { chips, isEmpty, reason, search } from '../filters.js';
 import { scoreOf } from '../data.js';
 import { clock, count, day, eventName, html } from '../format.js';
 import { recent } from '../saved.js';
-import { options, star, swimmerLink } from './shared.js';
+import { options, rosterButton, star, swimmerLink } from './shared.js';
 
 // Coaches ask for exact things, so every example has numbers in it.
 export const EXAMPLES = [
@@ -69,10 +69,12 @@ export function resultsPage(store, state) {
       ${corrected.length > 0 && html`<p class="note">Read ${corrected.map(([typed, readAs]) => `“${typed}” as “${readAs}”`).join(', ')}.</p>`}
       ${unread.length > 0 && html`<p class="warn" role="alert"><b>Not used in this search:</b> ${unread.join(', ')}. ${state.readBy === 'claude' ? 'The data has nothing to match this.' : 'Try saying it another way.'} ${retry(state)}</p>`}
       ${missing.length > 0 && html`<p class="warn" role="alert">The sample data has no swimmers from ${missing.join(', ')}. It covers ${Object.keys(store.regions).join(', ')}.</p>`}
-      ${rows.length ? table(store, shown, since) : html`<p class="lead">Remove a filter above to widen the search.</p>`}
+      ${rows.length ? table(store, shown, since) : html`<p class="lead">${noGaps(store, f) ? `${store.program.name} already has two returning scorers in every event.` : 'Remove a filter above to widen the search.'}</p>`}
       ${rows.length > shown.length && html`<button class="button quiet" data-more="${shown.length + PAGE}">Show ${Math.min(PAGE, rows.length - shown.length)} more</button>`}
     </section>`;
 }
+
+const noGaps = (store, f) => f.needs && (f.gender ? [f.gender] : ['M', 'F']).every((g) => !store.gaps[g].length);
 
 /** One column per requirement, headed by its event when every row answers it with the same one. */
 function timeColumns(rows) {
@@ -85,13 +87,13 @@ function timeColumns(rows) {
 function table(store, rows, since) {
   const columns = timeColumns(rows);
   const mixed = columns.length > 1 ? 'Event' : 'Best matching event';
-  return html`<div class="fit"><table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
+  return html`<div class="fit"><table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Potential roster</span></th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
     ${rows.map(({ swimmer: s, matches, wants }) => html`<tr>
       <td class="who">${swimmerLink(s)}<small>${s.grad}, ${s.state}, ${store.teamById.get(s.club).name}</small></td>
       ${matches.map((line, i) => html`<td class="time" data-l="${eventName(line.event)}">${timeCell(store, line, wants[i], since, !columns[i])}</td>`)}
       <td class="n" data-l="Score">${scoreOf(store, s)}</td><td class="n" data-l="GPA">${s.gpa.toFixed(2)}</td>
       <td class="status">${s.commit ? `Committed to ${s.commit}` : 'Uncommitted'}</td>
-      <td class="pin">${star(s)}</td></tr>`)}
+      <td class="join">${rosterButton(store, s)}</td><td class="pin">${star(s)}</td></tr>`)}
   </tbody></table></div>`;
 }
 

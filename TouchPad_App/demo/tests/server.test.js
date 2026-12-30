@@ -116,6 +116,8 @@ test('database', { skip: !address && 'set TEST_DATABASE_URL to run these' }, asy
     assert.ok(files['swims.csv'].equals(file('swims.csv')));
     assert.ok(files['relays.csv'].equals(file('relays.csv')));
     assert.deepEqual(JSON.parse(files['core.json']), JSON.parse(file('core.json')));
+    const order = (text) => Object.keys(JSON.parse(text).reference.Y);
+    assert.deepEqual(order(files['core.json']), order(file('core.json'))); // deepEqual ignores the order of keys
   });
 
   await t.test('loading again changes nothing, and never replaces real data', async () => {
