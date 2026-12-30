@@ -18,11 +18,15 @@ export function whatifPage(store, now, view) {
     ${controls(now)}
     ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
       <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
-        ${rosterNextYear(now)}${lineupSection(now)}${movers(now)}
+        ${rosterNextYear(now, view)}${lineupSection(now, view)}${movers(now, view)}
         <p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p></div></div>`
-    : html`${addRecruit(store, now, view)}<section class="sides">${standings(now, 'Now', now.before.score)}</section>
-      ${rosterNextYear(now)}${lineupSection(now)}${plan.manual && movers(now)}`}`;
+    : html`${addRecruit(store, now, view)}<section class="sides now">${standings(now, 'Now', now.before.score)}</section>
+      ${rosterNextYear(now, view)}${lineupSection(now, view)}${plan.manual && movers(now, view)}`}`;
 }
+
+/** On a phone, a long table starts with its first rows. The button opens the rest. */
+const rest = (view, name, hidden) => (hidden && !view.long.has(name) ? 'rest' : '');
+const showAll = (view, name, words) => !view.long.has(name) && html`<button class="button quiet phone" data-do="long" data-name="${name}">${words}</button>`;
 
 function controls({ plan, gender, meets }) {
   return html`<div class="filters">
@@ -48,7 +52,8 @@ function answer(now) {
   const { before, after } = now;
   return html`<section id="answer" tabindex="-1"><h2>${headline(now)}</h2>
     <div class="sides">${standings(now, 'Before', before.score)}${standings(now, 'After', after)}</div>
-    <p class="note">Before uses the automatic lineup.${gain(now) > 0 && ' The end section of your bar under After is the points added.'}</p></section>`;
+    ${bothSides(now)}
+    <p class="note">Before uses the automatic lineup.${gain(now) > 0 && ' The end section of your bar is the points added.'}</p></section>`;
 }
 
 /** One side of the comparison: how the coach's team finishes, then everyone's points. */
@@ -60,6 +65,15 @@ function standings({ team, meet, before, after }, title, score) {
       ${score.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${ordinal(s.place)}</td>
         <td>${s.name}${bar(s.points, s.team === team.id ? before.score.points : s.points, most, s.team === team.id)}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}
     </tbody></table></div>`;
+}
+
+/** The same comparison on a phone: one row for each team, with both scores on it. */
+function bothSides({ team, meet, before, after }) {
+  const was = new Map(before.score.standings.map((s) => [s.team, s]));
+  const most = Math.max(before.score.standings[0].points, after.standings[0].points);
+  const side = (s) => html`<td class="n">${points(s.points)}<small>${ordinal(s.place)}</small></td>`;
+  return html`<table class="both"><thead><tr><th>Team</th><th class="n">Before: ${finish(meet, before.score)}</th><th class="n">After: ${finish(meet, after)}</th></tr></thead><tbody>
+    ${after.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${s.name}${bar(s.points, s.team === team.id ? before.score.points : s.points, most, s.team === team.id)}</td>${side(was.get(s.team))}${side(s)}</tr>`)}</tbody></table>`;
 }
 
 /** From zero, so length is points. The coach's own bar shows its gain as a second part. */
@@ -111,10 +125,11 @@ function reasons(blocked) {
 
 const earned = ({ lineup, after }, id) => eventsOf(lineup, id)
   .reduce((sum, event) => sum + after.events[event].find((x) => x.id === id).points, 0);
+const TOP = 5;
 const NEXT_YEAR = { FR: 'Sophomore', SO: 'Junior', JR: 'Senior' };
 
 /** Everyone returning, a year older, and the potential recruits picked so far. */
-function rosterNextYear(now) {
+function rosterNextYear(now, view) {
   const { scenario, lineup } = now;
   const roster = scenario.squad.filter((s) => s.year !== 'SR').map((s) => ({ ...s, points: earned(now, s.id) }))
     .sort((a, b) => b.recruit - a.recruit || b.points - a.points);
@@ -122,13 +137,14 @@ function rosterNextYear(now) {
   return html`<section><h2>Potential roster for next year</h2>
     <p class="lead">${count(roster.length - added, 'returning swimmer')}${added > 0 && ` and ${count(added, 'potential recruit')}`}. Points are from individual events in the lineup below.</p>
     <table class="roster"><thead><tr><th>Swimmer</th><th>Year</th><th class="n">Points</th></tr></thead><tbody>
-      ${roster.map((s) => html`<tr><td>${nameOf(s)}<small>${listed(eventsOf(lineup, s.id)) || 'No individual events'}</small></td>
-        <td>${s.recruit ? `Class of ${s.year}` : NEXT_YEAR[s.year]}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}</tbody></table></section>`;
+      ${roster.map((s, i) => html`<tr class="${rest(view, 'roster', i >= added + TOP)}"><td>${nameOf(s)}<small>${listed(eventsOf(lineup, s.id)) || 'No individual events'}</small></td>
+        <td>${s.recruit ? `Class of ${s.year}` : NEXT_YEAR[s.year]}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}</tbody></table>
+    ${roster.length > added + TOP && showAll(view, 'roster', `Show all ${roster.length} swimmers`)}</section>`;
 }
 
 // ---------- the lineup ----------
 
-function lineupSection(now) {
+function lineupSection(now, view) {
   const { plan, scenario } = now;
   const mode = (value, name) => html`<label class="check"><input type="radio" name="mode" id="mode-${value}" value="${value}" data-mode ${plan.manual === (value === 'manual') ? 'checked' : ''}> ${name}</label>`;
   const { individual, total, perEvent } = scenario.rules;
@@ -139,8 +155,8 @@ function lineupSection(now) {
     ${plan.manual && plan.madeFor !== plan.meet && html`<p class="warn">You made this lineup for another meet, so some events may be empty here.</p>`}
     ${plan.manual && leftOut(plan.lineup, now.lineup)}
     ${plan.manual && html`<button class="button quiet" id="restart" data-do="restart">Replace with the automatic lineup</button>`}
-    <div class="events">${scenario.events.map((event) => eventBlock(now, event))}</div>
-    <h2 class="relays">Relays</h2><div class="events">${scenario.relays.map((event) => relayBlock(now, event))}</div></section>`;
+    <div class="events">${scenario.events.map((event) => eventBlock(now, event, view))}</div>
+    <h2 class="relays">Relays</h2><div class="events">${scenario.relays.map((event) => relayBlock(now, event, view))}</div></section>`;
 }
 
 /** Changing the meet, the seniors or the recruits can leave saved entries with nowhere to go. */
@@ -150,17 +166,22 @@ function leftOut(saved, lineup) {
   return missing > 0 && html`<p class="warn">${count(missing, 'entry does', 'entries do')} not fit this plan and will be dropped if you edit the lineup.</p>`;
 }
 
+/** On a phone each event is one line until it is opened. On a computer they are all open. */
+const lineupBlock = (view, event, summary, body) => html`<div class="event ${view.event === event ? 'open' : ''}"><h3>${eventName(event)}</h3>
+  <button class="fold" id="fold-${event}" data-do="fold" data-event="${event}" aria-expanded="${view.event === event}"><b>${eventName(event)}</b> <span>${summary}</span></button>${body}</div>`;
+
 const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">potential recruit</b>`}`;
 
-function eventBlock({ plan, scenario, lineup, after, team }, event) {
+function eventBlock({ plan, scenario, lineup, after, team }, event, view) {
   const entries = after.events[event].filter((x) => x.team === team.id);
   const squad = new Map(scenario.squad.map((s) => [s.id, s]));
   const name = eventName(event);
-  return html`<div><h3>${name}</h3>${entries.length ? html`<table><thead class="sr"><tr><th>Place</th><th>Swimmer</th><th>Time</th><th>Points</th>${plan.manual && html`<th>Take out</th>`}</tr></thead><tbody>
+  const summary = entries.length ? `${entries.length} entered, ${points(entries.reduce((sum, x) => sum + x.points, 0))} points` : 'Nobody entered';
+  return lineupBlock(view, event, summary, html`${entries.length ? html`<table><thead class="sr"><tr><th>Place</th><th>Swimmer</th><th>Time</th><th>Points</th>${plan.manual && html`<th>Take out</th>`}</tr></thead><tbody>
     ${entries.map((x) => html`<tr><td>${ordinal(x.place)}</td><td>${nameOf(squad.get(x.id))}</td><td class="n">${clock(x.time)}</td><td class="n"><b>${points(x.points)}</b></td>
       ${plan.manual && html`<td class="n"><button class="out" data-do="entry" data-event="${event}" data-id="${x.id}" aria-label="Take ${x.name} out of the ${name}">×</button></td>`}</tr>`)}</tbody></table>` : html`<p class="note">Nobody entered</p>`}
     ${plan.manual && html`<div class="enter"><select id="enter-${event}" aria-label="Swimmer to add to the ${name}"><option value="">Choose a swimmer</option>
-      ${candidates(scenario.squad.filter((s) => !lineup.events[event].includes(s.id)), (s) => refusal(scenario, lineup, s.id, event), (s) => s.times[event])}</select><button class="button quiet" data-do="entry" data-event="${event}" aria-label="Add to the ${name}">Add</button></div>`}</div>`;
+      ${candidates(scenario.squad.filter((s) => !lineup.events[event].includes(s.id)), (s) => refusal(scenario, lineup, s.id, event), (s) => s.times[event])}</select><button class="button quiet" data-do="entry" data-event="${event}" aria-label="Add to the ${name}">Add</button></div>`}`);
 }
 
 /** Who can be chosen, fastest first, then who cannot and why. */
@@ -175,13 +196,13 @@ function candidates(squad, why, time, chosen) {
 const MEDLEY = ['Back', 'Breast', 'Fly', 'Free'];
 const legName = (event, leg) => (event.includes('medley') ? MEDLEY[leg] : `Leg ${leg + 1}`);
 
-function relayBlock({ plan, scenario, lineup, after, team }, event) {
+function relayBlock({ plan, scenario, lineup, after, team }, event, view) {
   const result = after.relays[event]?.find((r) => r.team === team.id);
   const squad = new Map(scenario.squad.map((s) => [s.id, s]));
   const legs = lineup.relays[event];
-  return html`<div><h3>${eventName(event)}</h3>
-    <p>${result ? html`${ordinal(result.place)}, ${clock(result.time)}, <b>${points(result.points)} points</b>` : 'Needs four swimmers to score'}</p>
-    <table class="legs"><tbody>${legs.map((id, leg) => html`<tr><td>${legName(event, leg)}</td><td>${plan.manual ? legPicker(scenario, lineup, event, leg) : id ? nameOf(squad.get(id)) : 'Nobody'}</td></tr>`)}</tbody></table></div>`;
+  const summary = result ? `${ordinal(result.place)}, ${points(result.points)} points` : 'Not complete';
+  return lineupBlock(view, event, summary, html`<p>${result ? html`${ordinal(result.place)}, ${clock(result.time)}, <b>${points(result.points)} points</b>` : 'Needs four swimmers to score'}</p>
+    <table class="legs"><tbody>${legs.map((id, leg) => html`<tr><td>${legName(event, leg)}</td><td>${plan.manual ? legPicker(scenario, lineup, event, leg) : id ? nameOf(squad.get(id)) : 'Nobody'}</td></tr>`)}</tbody></table>`);
 }
 
 function legPicker(scenario, lineup, event, leg) {
@@ -195,11 +216,11 @@ function legPicker(scenario, lineup, event, leg) {
 
 // ---------- who moves ----------
 
-function movers({ before, lineup, scenario }) {
+function movers({ before, lineup, scenario }, view) {
   const moved = whatChanged(before.lineup, lineup, scenario).filter((x) => !x.recruit)
     .reverse(); // biggest loss first
   const side = ({ events }) => (events.length ? listed(events) : 'No individual events');
-  return html`<section><h2>Who moves</h2>${moved.length ? html`<table class="stack"><thead><tr><th>Teammate</th><th>Events before</th><th>Events after</th><th class="n">Points</th></tr></thead><tbody>
-    ${moved.map((x) => html`<tr><td><b>${x.name}</b></td><td data-l="Before">${side(x.before)}</td><td data-l="After">${side(x.before) === side(x.after) ? 'Same events' : side(x.after)}</td>
-      <td class="n" data-l="Points">${points(x.before.points)} to ${points(x.after.points)} (${signed(x.after.points - x.before.points)})</td></tr>`)}</tbody></table>` : html`<p class="lead">Nobody else’s events or points change.</p>`}</section>`;
+  return html`<section><h2>Who moves</h2>${moved.length ? html`<table class="stack movers"><thead><tr><th>Teammate</th><th>Events before</th><th>Events after</th><th class="n">Points</th></tr></thead><tbody>
+    ${moved.map((x, i) => html`<tr class="${rest(view, 'movers', i >= TOP)}"><td><b>${x.name}</b></td><td data-l="Before">${side(x.before)}</td><td data-l="After">${side(x.before) === side(x.after) ? 'Same events' : side(x.after)}</td>
+      <td class="n" data-l="Points">${points(x.before.points)} to ${points(x.after.points)} (${signed(x.after.points - x.before.points)})</td></tr>`)}</tbody></table>${moved.length > TOP && showAll(view, 'movers', `Show all ${moved.length} teammates`)}` : html`<p class="lead">Nobody else’s events or points change.</p>`}</section>`;
 }

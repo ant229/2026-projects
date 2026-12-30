@@ -97,5 +97,8 @@ Search results and swimmer pages have an "Add to potential roster" button, shown
 swimmers committed elsewhere. It adds to the plan for that swimmer's gender. On What if, the add box takes a name or
 the same questions as the main search, read by the built-in rules only.
 
+On a phone (760px and narrower) the standings are one table with both scores on each team's row, each lineup event is
+one line that opens one at a time, and the roster and "Who moves" start with their top five rows. Computers show it all.
+
 The menu choice and each plan (meet, seniors, recruits, pins, lineup) stay in this browser. The What if link
 shows only once a coach is picked.

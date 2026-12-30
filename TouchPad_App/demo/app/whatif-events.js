@@ -7,10 +7,11 @@ import { headline } from './pages/whatif.js';
 
 const $ = (id) => document.getElementById(id);
 
-/** What the page remembers for this visit only: what was typed, and which recruits show every event. */
-export const desk = { typed: '', open: new Set() };
+/** What the page remembers for this visit only: what was typed, which recruits show every event,
+    and what is unfolded on a phone. */
+export const desk = { typed: '', open: new Set(), long: new Set(), event: '' };
 
-const clearDesk = () => { desk.typed = ''; };
+const clearDesk = () => { desk.typed = ''; desk.event = ''; desk.long.clear(); };
 
 function focusOn(id, block) {
   $(id)?.focus({ preventScroll: true });
@@ -56,6 +57,15 @@ export function listenForPlans(page, getStore, redraw) {
     remove({ id }) { change('remove', { id }); focusOn($('answer') ? 'answer' : 'page'); },
     unpin({ id }) { change('unpin', { id }); focusOn(`recruit-${id}`); },
     all({ id }) { desk.open.add(id); show(); focusOn(`recruit-${id}`); },
+    long({ name }) {
+      const first = page.querySelectorAll(`.${name} tr.rest`)[0]?.rowIndex;
+      desk.long.add(name);
+      show();
+      const row = page.querySelector(`.${name}`).rows[first];
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+    },
+    fold({ event }) { desk.event = desk.event === event ? '' : event; show(); focusOn(`fold-${event}`, 'nearest'); },
     restart() { change('restart'); },
     entry({ event, id }) {
       const picked = id || Number($(`enter-${event}`).value);
