@@ -22,10 +22,10 @@ export function whatifPage(store, now, view) {
     ${view.notice && html`<p class="warn">${view.notice}</p>`}
     ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
       <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
-        ${lineupSection(now)}${movers(now)}
+        ${rosterNextYear(now)}${lineupSection(now)}${movers(now)}
         <p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p></div></div>`
     : html`${addRecruit(store, now, view)}<section class="sides">${standings(now, 'Now', now.before.score)}</section>
-      ${lineupSection(now)}${plan.manual && movers(now)}`}`;
+      ${rosterNextYear(now)}${lineupSection(now)}${plan.manual && movers(now)}`}`;
 }
 
 function controls({ plan, gender, meets }) {
@@ -112,17 +112,16 @@ const chosen = (store, now, view) => html`<section class="chosen" aria-labelledb
   ${now.plan.recruits.map((id) => recruitBlock(store, now, id, view))}</section>`;
 
 function recruitBlock(store, now, id, view) {
-  const { plan, scenario, lineup, after, meet } = now;
+  const { plan, scenario, lineup, meet } = now;
   const swimmer = store.swimmerById.get(id);
   const mine = eventsOf(lineup, id);
   const relays = Object.keys(lineup.relays).filter((e) => lineup.relays[e].includes(id));
   const all = placings(scenario, lineup, scenario.squad.find((s) => s.id === id));
   const rows = view.open.has(id) ? all : all.filter((p, i) => i < SHOWN || mine.includes(p.event));
-  const earned = mine.reduce((sum, e) => sum + (after.events[e].find((x) => x.id === id)?.points ?? 0), 0);
   const blocked = blockedEvents(now, id, rows, mine);
   return html`<article class="recruit"><div class="head"><h3 id="recruit-${id}" tabindex="-1"><a href="#swimmer-${id}">${fullName(swimmer)}</a></h3>
       <button class="link" data-do="remove" data-id="${id}" aria-label="Remove ${fullName(swimmer)}">Remove</button></div>
-    <p>${points(earned)} points in ${count(mine.length, 'event')}${relays.length > 0 && html`, and swims the ${listed(relays)}`}</p>
+    <p>${points(earned(now, id))} points in ${count(mine.length, 'event')}${relays.length > 0 && html`, and swims the ${listed(relays)}`}</p>
     <table><thead><tr><th>Swims</th><th class="n">Time</th><th class="n">Place</th><th class="n">Points</th></tr></thead><tbody>
       ${rows.map((p) => html`<tr><td><label class="check"><input type="checkbox" id="pin-${id}-${p.event}" data-pin="${p.event}" data-id="${id}" ${mine.includes(p.event) ? 'checked' : ''} ${blocked.has(p.event) ? 'disabled' : ''}> ${eventName(p.event)}</label></td>
         <td class="n">${clock(p.time)}</td><td class="n">${ordinal(p.place)}</td><td class="n"><b>${points(p.points)}</b></td></tr>`)}</tbody></table>
@@ -140,6 +139,25 @@ function blockedEvents(now, id, rows, mine) {
 function reasons(blocked) {
   const byReason = Map.groupBy(blocked.keys(), (event) => blocked.get(event));
   return [...byReason].map(([reason, events]) => html`<p class="note">${listed(events)}: ${reason}.</p>`);
+}
+
+// ---------- next year's roster ----------
+
+const earned = ({ lineup, after }, id) => eventsOf(lineup, id)
+  .reduce((sum, event) => sum + after.events[event].find((x) => x.id === id).points, 0);
+const NEXT_YEAR = { FR: 'Sophomore', SO: 'Junior', JR: 'Senior' };
+
+/** Everyone returning, a year older, and the potential recruits picked so far. */
+function rosterNextYear(now) {
+  const { scenario, lineup } = now;
+  const roster = scenario.squad.filter((s) => s.year !== 'SR').map((s) => ({ ...s, points: earned(now, s.id) }))
+    .sort((a, b) => b.recruit - a.recruit || b.points - a.points);
+  const added = roster.filter((s) => s.recruit).length;
+  return html`<section><h2>Next year’s roster</h2>
+    <p class="lead">${count(roster.length - added, 'returning swimmer')}${added > 0 && ` and ${count(added, 'potential recruit')}`}. Points are from individual events in the lineup below.</p>
+    <table class="roster"><thead><tr><th>Swimmer</th><th>Year</th><th class="n">Points</th></tr></thead><tbody>
+      ${roster.map((s) => html`<tr><td>${nameOf(s)}<small>${listed(eventsOf(lineup, s.id)) || 'No individual events'}</small></td>
+        <td>${s.recruit ? `Class of ${s.year}` : NEXT_YEAR[s.year]}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}</tbody></table></section>`;
 }
 
 // ---------- the lineup ----------
