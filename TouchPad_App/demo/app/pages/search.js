@@ -2,7 +2,7 @@ import { chips, isEmpty, reason, search } from '../filters.js';
 import { scoreOf } from '../data.js';
 import { clock, count, day, eventName, html } from '../format.js';
 import { recent } from '../saved.js';
-import { options, star, swimmerLink } from './shared.js';
+import { options, rosterButton, star, swimmerLink } from './shared.js';
 
 // Coaches ask for exact things, so every example has numbers in it.
 export const EXAMPLES = [
@@ -87,13 +87,13 @@ function timeColumns(rows) {
 function table(store, rows, since) {
   const columns = timeColumns(rows);
   const mixed = columns.length > 1 ? 'Event' : 'Best matching event';
-  return html`<div class="fit"><table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
+  return html`<div class="fit"><table class="list"><thead><tr><th>Swimmer</th>${columns.map((name) => html`<th>${name ?? mixed}</th>`)}<th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Potential roster</span></th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
     ${rows.map(({ swimmer: s, matches, wants }) => html`<tr>
       <td class="who">${swimmerLink(s)}<small>${s.grad}, ${s.state}, ${store.teamById.get(s.club).name}</small></td>
       ${matches.map((line, i) => html`<td class="time" data-l="${eventName(line.event)}">${timeCell(store, line, wants[i], since, !columns[i])}</td>`)}
       <td class="n" data-l="Score">${scoreOf(store, s)}</td><td class="n" data-l="GPA">${s.gpa.toFixed(2)}</td>
       <td class="status">${s.commit ? `Committed to ${s.commit}` : 'Uncommitted'}</td>
-      <td class="pin">${star(s)}</td></tr>`)}
+      <td class="join">${rosterButton(store, s)}</td><td class="pin">${star(s)}</td></tr>`)}
   </tbody></table></div>`;
 }
 

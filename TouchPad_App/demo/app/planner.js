@@ -1,7 +1,6 @@
 // The coach's What if plan: checking what was saved, scoring it, and changing it.
 
 import { useTeam } from './data.js';
-import { fullName } from './format.js';
 import { coachTeam, plans, saveCoach, savePlan } from './saved.js';
 import {
   automaticLineup, cleanLineup, makeScenario, meetsFor, scoreMeet, suggestions, withRecruits,
@@ -134,13 +133,16 @@ export function changePlan(store, name, choice) {
 }
 export const chooseGender = (store, gender) => savePlan(coachTeam, gender, planOf(store, gender));
 
-/** Add a recruit from their own page. Returns a message when the plan is full. */
-export function tryRecruit(store, id) {
+// ---------- the potential roster, from any page ----------
+
+export const onRoster = (store, s) => planOf(store, s.g).recruits.includes(s.id);
+export const isFull = (store, s) => planOf(store, s.g).recruits.length >= LIMIT;
+export const rosterSize = (store) => ['F', 'M'].reduce((sum, g) => sum + planOf(store, g).recruits.length, 0);
+
+/** Put a swimmer on the plan for their gender, or take them off. */
+export function toggleRoster(store, id) {
   const swimmer = store.swimmerById.get(id);
+  if (!onRoster(store, swimmer) && isFull(store, swimmer)) return;
   chooseGender(store, swimmer.g);
-  const { recruits } = planOf(store);
-  if (recruits.includes(id)) return null;
-  if (recruits.length === LIMIT) return `The plan already has ${LIMIT} potential recruits. Remove one to add ${fullName(swimmer)}.`;
-  changePlan(store, 'add', { id });
-  return null;
+  changePlan(store, onRoster(store, swimmer) ? 'remove' : 'add', { id });
 }

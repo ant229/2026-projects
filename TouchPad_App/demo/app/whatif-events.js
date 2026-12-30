@@ -1,14 +1,16 @@
 // What happens when a coach clicks, picks or types on the coach menu and the What if page.
 
-import { changePlan, chooseGender, followCoach, readPlan, tryRecruit } from './planner.js';
-import { foundRecruits, headline, matching } from './pages/whatif.js';
+import { fullName } from './format.js';
+import { changePlan, chooseGender, followCoach, onRoster, readPlan, toggleRoster } from './planner.js';
+import { foundRecruits, named } from './pages/add-recruit.js';
+import { headline } from './pages/whatif.js';
 
 const $ = (id) => document.getElementById(id);
 
-/** What the page remembers for this visit only: the typed name, a message, and which recruits show every event. */
-export const desk = { typed: '', notice: null, open: new Set() };
+/** What the page remembers for this visit only: what was typed, and which recruits show every event. */
+export const desk = { typed: '', open: new Set() };
 
-const clearDesk = () => Object.assign(desk, { typed: '', notice: null });
+const clearDesk = () => { desk.typed = ''; };
 
 function focusOn(id, block) {
   $(id)?.focus({ preventScroll: true });
@@ -23,7 +25,6 @@ export function listenForPlans(page, getStore, redraw) {
     page.querySelector('.chosen')?.scrollTo(0, top ?? 0);
   };
   const change = (name, choice) => {
-    desk.notice = null;
     changePlan(getStore(), name, choice);
     show();
     $('news').textContent = headline(readPlan(getStore()));
@@ -43,7 +44,13 @@ export function listenForPlans(page, getStore, redraw) {
       if (location.hash === '#whatif') show(); else location.hash = 'whatif';
     },
     leave() { clearDesk(); followCoach(getStore(), 0); show(); focusOn('page'); },
-    try({ id }) { desk.notice = tryRecruit(getStore(), id); location.hash = 'whatif'; },
+    roster({ id }) {
+      const store = getStore();
+      const swimmer = store.swimmerById.get(id);
+      toggleRoster(store, id);
+      show();
+      $('news').textContent = `${fullName(swimmer)} is ${onRoster(store, swimmer) ? 'on' : 'off'} the potential roster`;
+    },
     answer() { focusOn('answer', 'start'); },
     add({ id }) { add(id); },
     remove({ id }) { change('remove', { id }); focusOn($('answer') ? 'answer' : 'page'); },
@@ -75,7 +82,7 @@ export function listenForPlans(page, getStore, redraw) {
   });
   page.addEventListener('submit', (submitted) => {
     submitted.preventDefault();
-    const [first] = matching(getStore(), readPlan(getStore()), desk.typed);
+    const [first] = named(getStore(), readPlan(getStore()), desk.typed);
     if (first) add(first.id); else focusOn('recruit-name');
   });
 }

@@ -5,9 +5,7 @@ import { lineChart } from '../charts.js';
 import {
   clock, count, day, eventName, fullName, height, html, parseEvent, people, seasonName, seasonOf, seconds,
 } from '../format.js';
-import { canRecruit, planOf } from '../planner.js';
-import { coachTeam } from '../saved.js';
-import { eventOptions, placeText, star, teamLink } from './shared.js';
+import { eventOptions, placeText, rosterButton, star, teamLink } from './shared.js';
 
 const change = (cs, unit = ' s') => (cs === 0 ? 'even' : `${cs < 0 ? '−' : '+'}${seconds(Math.abs(cs))}${unit}`);
 
@@ -24,7 +22,7 @@ export function swimmerPage(store, s, view) {
   return html`<header class="title">
       <div><h1>${fullName(s)}</h1><p>${s.g === 'M' ? 'Men' : 'Women'}’s ${lines.filter((l) => l.event.endsWith('Y')).slice(0, 3).map((l) => eventName(l.event)).join(', ')}</p></div>
       <div class="score"><b>${scoreOf(store, s)}</b><span>recruit score<br>average of best 3 events, out of 1,000</span></div>
-      ${coachTeam > 0 && canRecruit(store, s) && html`<button class="button" data-do="try" data-id="${s.id}">${planOf(store, s.g).recruits.includes(s.id) ? 'Open in What if' : 'Try in What if'}</button>`}
+      ${rosterButton(store, s)}
       ${star(s, true)}
     </header>
     <dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>

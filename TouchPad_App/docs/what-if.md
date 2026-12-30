@@ -93,5 +93,9 @@ The page calls them potential recruits. Everyone picked is listed in a side menu
 in view on a computer and sits under the standings on a phone. Next year's roster lists returning swimmers a year
 older, never seniors, with the potential recruits first. The standings before and after are side by side.
 
+Search results and swimmer pages have an "Add to potential roster" button, shown only to a coach and not for
+swimmers committed elsewhere. It adds to the plan for that swimmer's gender. On What if, the add box takes a name or
+the same questions as the main search, read by the built-in rules only.
+
 The menu choice and each plan (meet, seniors, recruits, pins, lineup) stay in this browser. The What if link
 shows only once a coach is picked.

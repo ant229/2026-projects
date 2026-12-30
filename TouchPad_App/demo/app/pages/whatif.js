@@ -1,25 +1,21 @@
-import { linesOf, scoreOf } from '../data.js';
 import {
-  clock, count, day, eventName, fullName, html, people,
+  clock, count, day, eventName, fullName, html,
 } from '../format.js';
 import {
-  available, bestRecruits, eventsOf, fixedEntries, LIMIT,
+  eventsOf, fixedEntries, LIMIT,
 } from '../planner.js';
-import { shortlist } from '../saved.js';
 import { placings, refusal, relayLegs, whatChanged } from '../whatif.js';
 import { GENDERS } from './browse.js';
-import { options, ordinal } from './shared.js';
+import { addRecruit } from './add-recruit.js';
+import { listed, options, ordinal, points } from './shared.js';
 
-const points = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const signed = (n) => (Math.abs(n) < 0.05 ? '0' : `${n < 0 ? '−' : '+'}${points(Math.abs(n))}`);
-const listed = (events) => events.map((e) => eventName(e)).join(', ');
 
 export function whatifPage(store, now, view) {
   const { plan, team } = now;
   const started = plan.recruits.length > 0;
   return html`<header class="title"><div><h1>What if</h1><p>See what potential recruits would do for ${team.name}.</p></div></header>
     ${controls(now)}
-    ${view.notice && html`<p class="warn">${view.notice}</p>`}
     ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
       <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
         ${rosterNextYear(now)}${lineupSection(now)}${movers(now)}
@@ -73,36 +69,6 @@ function bar(total, before, most, own) {
   return html`<span class="total ${own ? 'own' : ''}" aria-hidden="true"><i style="${width(base)}"></i>${total > base && html`<i class="more" style="${width(total - base)}"></i>`}</span>`;
 }
 
-// ---------- choosing recruits ----------
-
-function addRecruit(store, now, view) {
-  const started = now.plan.recruits.length > 0;
-  return html`<section><h2>${started ? 'Add another potential recruit' : 'Add a potential recruit to see what changes'}</h2>
-    <form id="add-recruit"><label class="sr" for="recruit-name">Potential recruit’s name</label>
-      <input id="recruit-name" type="search" value="${view.typed ?? ''}" placeholder="Swimmer’s name" autocomplete="off" enterkeyhint="done"><button class="button">Add</button></form>
-    <div id="found-recruits">${foundRecruits(store, now, view.typed ?? '')}</div></section>`;
-}
-
-export function matching(store, { gender, plan }, typed) {
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  return available(store, gender, plan).filter((s) => words.every((w) => fullName(s).toLowerCase().includes(w)))
-    .sort((a, b) => scoreOf(store, b) - scoreOf(store, a)).slice(0, 6);
-}
-
-export function foundRecruits(store, now, typed) {
-  const strongest = (s) => linesOf(store, s).filter((l) => l.event.endsWith('Y')).slice(0, 2).map((l) => `${eventName(l.event)} ${clock(l.best.time)}`).join(', ');
-  const choices = (rows) => html`<ul class="choices">${rows.map(([s, detail]) => html`<li><button data-do="add" data-id="${s.id}" aria-label="Add ${fullName(s)}"><b>${fullName(s)}</b> <span>${detail}</span></button></li>`)}</ul>`;
-  if (typed.trim()) {
-    const found = matching(store, now, typed);
-    return found.length ? choices(found.map((s) => [s, `${s.grad}, ${s.state}, ${strongest(s)}`]))
-      : html`<p class="lead">No ${people(now.gender)} by that name are free to add. Recruits committed to another college are left out.</p>`;
-  }
-  const starred = available(store, now.gender, now.plan).filter((s) => shortlist.has(s.id));
-  return html`<div class="two"><div><h3>Would score most</h3>${choices(bestRecruits(store, now, 5).map(({ recruit, points: n, best }) => [store.swimmerById.get(recruit.id), `${points(n)} points in ${listed(best.map((p) => p.event))}`]))}</div>
-    ${starred.length > 0 && html`<div><h3>From your shortlist</h3>${choices(starred.map((s) => [s, strongest(s)]))}</div>`}</div>`;
-}
-
 // ---------- one recruit ----------
 
 const SHOWN = 4;
@@ -153,7 +119,7 @@ function rosterNextYear(now) {
   const roster = scenario.squad.filter((s) => s.year !== 'SR').map((s) => ({ ...s, points: earned(now, s.id) }))
     .sort((a, b) => b.recruit - a.recruit || b.points - a.points);
   const added = roster.filter((s) => s.recruit).length;
-  return html`<section><h2>Next year’s roster</h2>
+  return html`<section><h2>Potential roster for next year</h2>
     <p class="lead">${count(roster.length - added, 'returning swimmer')}${added > 0 && ` and ${count(added, 'potential recruit')}`}. Points are from individual events in the lineup below.</p>
     <table class="roster"><thead><tr><th>Swimmer</th><th>Year</th><th class="n">Points</th></tr></thead><tbody>
       ${roster.map((s) => html`<tr><td>${nameOf(s)}<small>${listed(eventsOf(lineup, s.id)) || 'No individual events'}</small></td>

@@ -3,7 +3,7 @@ import { loadStore, lineOf } from './data.js';
 import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
 import { readQuestion } from './reader.js';
-import { followCoach, readPlan } from './planner.js';
+import { followCoach, readPlan, rosterSize } from './planner.js';
 import { coachTeam, remember, rereadPlans, shortlist, toggleStar } from './saved.js';
 import { desk, listenForPlans } from './whatif-events.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
@@ -137,6 +137,7 @@ function show() {
   document.body.dataset.page = at.search ? 'search' : 'inner';
   $('starred').textContent = shortlist.size || '';
   $('whatif-link').hidden = !coachTeam;
+  $('rostered').textContent = (coachTeam && rosterSize(store)) || '';
   $('coach-link').textContent = coachTeam ? store.college.teamById.get(coachTeam).coach : 'Pick a coach';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
