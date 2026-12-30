@@ -46,20 +46,20 @@ function finish(meet, { standings: teams, place }) {
   return place === 1 ? 'Win' : 'Loss';
 }
 const gain = ({ before, after }) => after.points - before.score.points;
-export const headline = (now) => `${signed(gain(now))} points. Before: ${finish(now.meet, now.before.score)}. After: ${finish(now.meet, now.after)}`;
+export const headline = (now) => `${signed(gain(now))} points with ${count(now.plan.recruits.length, 'potential recruit')}`;
 
 function answer(now) {
-  const { plan, team, meet, before, after } = now;
-  return html`<section id="answer" tabindex="-1"><h2>${signed(gain(now))} points with ${count(plan.recruits.length, 'potential recruit')}</h2>
+  const { before, after } = now;
+  return html`<section id="answer" tabindex="-1"><h2>${headline(now)}</h2>
     <div class="sides">${standings(now, 'Before', before.score)}${standings(now, 'After', after)}</div>
-    <p class="note">Before is ${team.name}’s automatic lineup without them. ${gain(now) > 0 && 'The last part of its bar after is what this plan adds.'} ${meet.kind !== 'dual' && 'Other teams lose points when a potential recruit finishes ahead of them.'}</p></section>`;
+    <p class="note">Before uses the automatic lineup.${gain(now) > 0 && ' The end section of your bar under After is the points added.'}</p></section>`;
 }
 
 /** One side of the comparison: how the coach's team finishes, then everyone's points. */
 function standings({ team, meet, before, after }, title, score) {
   // Both sides share one scale, so their bars can be compared.
   const most = Math.max(before.score.standings[0].points, after.standings[0].points);
-  return html`<div><h3>${title}</h3><p class="finish">${finish(meet, score)}</p>
+  return html`<div><h3>${title}: ${finish(meet, score)}</h3>
     <table class="standings"><thead class="sr"><tr><th>Place</th><th>Team</th><th>Points</th></tr></thead><tbody>
       ${score.standings.map((s) => html`<tr class="${s.team === team.id ? 'on' : ''}"><td>${ordinal(s.place)}</td>
         <td>${s.name}${bar(s.points, s.team === team.id ? before.score.points : s.points, most, s.team === team.id)}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}

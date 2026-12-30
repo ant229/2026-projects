@@ -142,6 +142,7 @@ function show() {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  document.title = at.search ? 'Touchpad recruiting search' : `${at.title}, Touchpad`;
   at.draw?.();
   if (moved && current !== null) {
     scrollTo(0, 0);
