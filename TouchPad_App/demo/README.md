@@ -19,6 +19,10 @@ npm start        # then open http://localhost:8123
 `npm test` needs the build first. To include the database tests, set `TEST_DATABASE_URL` to an empty
 PostgreSQL database. They replace its `touchpad` schema.
 
+`npm run test:browser` opens the built site in a real browser. The first time, run
+`npx playwright install chromium`. No test ever asks the real Claude, so none of them cost money.
+GitHub runs every test on each pull request that changes `TouchPad_App/`.
+
 ## Put it online
 
 The site runs on Vercel, with Supabase holding the data. It works with neither a database nor a
@@ -71,7 +75,7 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `make_college.py` | Invents two college conferences: 12 teams, 528 swimmers, 22 meets and their coaches |
 | `app/data.js` | Loads the data and works out best times, drops, pacing and points |
 | `app/filters.js` | The search |
-| `app/reader.js`, `app/claude.js` | The two question readers |
+| `app/reader.js`, `app/claude.js` | The two question readers. `app/reader/` holds the steps of the first |
 | `app/whatif.js` | What if: scores a meet, places recruits and builds the best lineup |
 | `app/planner.js`, `app/whatif-events.js` | What if: the coach's saved plan, and what each click changes |
 | `app/charts.js` | The charts |
@@ -80,6 +84,7 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `server/` | Database connection, limits and the Claude request behind them |
 | `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
 | `scripts/` | Build, database loading, and a local server |
+| `tests/` | `questions.test.js` makes up thousands of questions with known answers, and `answers.test.js` checks the search against a separate calculation |
 
 ## What differs from the main app
 

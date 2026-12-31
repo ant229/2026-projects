@@ -9,6 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { factsOf, instructions, serverReader } from '../app/claude.js';
 import * as data from '../api/data.js';
 import * as read from '../api/read.js';
+import * as status from '../api/status.js';
 import { connectionSettings, transaction } from '../server/database.js';
 import { limitReached, PER_DAY, PER_MINUTE } from '../server/limits.js';
 import { readWithClaude } from '../server/reader.js';
@@ -80,6 +81,38 @@ test('bad requests are refused before they cost anything', async () => {
   assert.equal((await post({ question: '' })).status, 400);
   assert.equal((await post({ question: 'x'.repeat(301) })).status, 400);
   assert.equal((await post({ question: 'x', previous: 'y'.repeat(7000) })).status, 413);
+});
+
+test('a question goes to Claude once, and a failure says nothing about why', async () => {
+  process.env.ANTHROPIC_API_KEY = 'not-a-real-key';
+  const sent = [];
+  const reply = (status, body) => { globalThis.fetch = async (url, options) => { sent.push([String(url), options]); return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }); }; };
+  const message = (text) => ({ id: 'x', type: 'message', role: 'assistant', model: 'x', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: {} });
+
+  reply(200, message('{"filters":{"gender":"F"},"unread":["tough"]}'));
+  const good = await post({ question: 'tough women' });
+  assert.equal(good.status, 200);
+  assert.equal(good.headers.get('cache-control'), 'no-store');
+  const answer = await good.json();
+  assert.deepEqual([answer.filters.gender, answer.unread], ['F', ['tough']]);
+  assert.equal(sent.length, 1);
+
+  const logged = console.error;
+  console.error = () => {};
+  try {
+    reply(529, { type: 'error', error: { type: 'overloaded_error', message: 'internal detail' } });
+    const busy = await post({ question: 'tough women' });
+    assert.equal(busy.status, 502);
+    assert.deepEqual(await busy.json(), { error: 'Claude did not answer.' });
+    assert.equal(sent.length, 2); // a retry would cost money and take longer than the built-in rules
+  } finally { console.error = logged; }
+});
+
+test('the status page never shows the key or the database address', async () => {
+  process.env.ANTHROPIC_API_KEY = 'sk-secret';
+  const text = await (await status.GET()).text();
+  assert.match(text, /A key is set/);
+  assert.equal(text.includes('sk-secret'), false);
 });
 
 test('the page treats a site without Claude, a limit and a Wi-Fi sign-in page differently', async () => {

@@ -10,10 +10,14 @@
     "build": "node scripts/build.js",
     "load": "node scripts/load_database.js",
     "start": "node scripts/serve.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node --test tests/browser/*.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
   }
 }
