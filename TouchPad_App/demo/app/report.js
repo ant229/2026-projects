@@ -6,10 +6,12 @@ function tell(message, stack) {
   // Browser extensions fail on this page too. A Claude artifact has no server to tell.
   if (told || !stack.includes(location.origin) || globalThis.claude?.use) return;
   told = true;
+  // Only the kind of page, such as #swimmer, because the rest of an address can be private.
+  const [page] = location.hash.match(/^#[a-z]+/) ?? [''];
   fetch('api/problem', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ message: message.slice(0, 300), stack: stack.slice(0, 2000), page: location.hash.slice(0, 100) }),
+    body: JSON.stringify({ message: message.slice(0, 300), stack: stack.slice(0, 2000), page }),
     keepalive: true,
   }).catch(() => { /* offline: there is nobody to tell, and the coach can do nothing about it */ });
 }
