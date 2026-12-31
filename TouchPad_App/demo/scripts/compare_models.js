@@ -19,9 +19,9 @@ const PRICES = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cache_write: 0.125, cache_read: 0.01 },
 };
 const SETUPS = [
-  ['claude-opus-5-6', 'low'], // what the site uses now
+  ['claude-opus-5-6', 'low'],
   ['claude-sonnet-5-6', 'low'],
-  ['claude-haiku-5-5', 'low'],
+  ['claude-haiku-5-5', 'low'], // what the site uses now
   ['claude-haiku-5-5', 'medium'],
 ];
 const AT_ONCE = 4;

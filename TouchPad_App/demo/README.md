@@ -50,7 +50,6 @@ Things to know:
 - **Edits made in Supabase show on the site within about two minutes.** They last until the sample
   data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
   to replace data whose `source` in `touchpad.dataset` is not `sample`.
-- Claude Opus 5.6 requires Anthropic to keep questions for 30 days.
 
 ## How a question is answered
 
@@ -64,7 +63,9 @@ Things to know:
 3. `clean()` in `app/filters.js` drops anything that is not a real filter, and `search()` finds the swimmers.
 4. The page shows the filters it used, who read the question, and anything it could not use.
 
-### Trying a cheaper Claude model
+### Which Claude model reads questions
+
+The site uses Claude Haiku 5.5, the cheapest. How well it reads hard questions has not been measured yet.
 
 `npm run compare` asks four Claude setups the same 37 hard questions twice each, and prints how many each
 one read correctly, what it cost and how long it took. It needs a Claude key and spends about $2 of it.

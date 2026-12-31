@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { checkAnswer, instructions, vocabulary } from '../app/claude.js';
 import { clean } from '../app/filters.js';
 
-export const MODEL = 'claude-opus-5-6';
+export const MODEL = 'claude-haiku-5-5';
 const TIME_LIMIT = 18_000; // the page gives up at 20 seconds
 
 function parseReply(text) {

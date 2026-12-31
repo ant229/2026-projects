@@ -96,6 +96,9 @@ test('a question goes to Claude once, and a failure says nothing about why', asy
   const answer = await good.json();
   assert.deepEqual([answer.filters.gender, answer.unread], ['F', ['tough']]);
   assert.equal(sent.length, 1);
+  const request = JSON.parse(sent[0][1].body);
+  assert.equal(request.model, 'claude-haiku-5-5');
+  assert.equal('fallbacks' in request, false); // Haiku refuses a request that has them
 
   const logged = console.error;
   console.error = () => {};
