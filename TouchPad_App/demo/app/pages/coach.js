@@ -18,6 +18,7 @@ export function coachPage(store, { available, signedOut }) {
       <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="200">
       ${problem}<button class="button">Sign in</button></form>
     <p class="note">Accounts are by invitation. If you forgot your password, ask the person who invited you for a new link.</p>
+    ${account && html`<p class="actions"><button class="button quiet" data-account="sign-out-anyway">Sign out and lose unsaved changes</button></p>`}
     ${!account && html`<section><h2>Look around as a sample coach</h2><p class="lead">These coaches are invented, and anything you save stays in this browser.</p>${sampleCoaches(store)}</section>`}`;
 }
 
