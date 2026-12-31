@@ -280,6 +280,16 @@ html:has(.running) { scroll-padding-bottom: 72px; } /* so the line at the bottom
 
 footer { background: var(--black); color: #fff; padding: 24px max(var(--gutter), calc((100vw - 1240px) / 2)); font-size: 15px; }
 footer p { max-width: 80ch; }
+footer a { display: inline-block; margin-right: 22px; line-height: 44px; color: inherit; }
+
+/* Privacy policy */
+.policy-top { padding-block: 10px; }
+.policy { padding-bottom: 56px; }
+.policy h1 { font-size: clamp(38px, 5vw, 60px); }
+.policy h2 { margin: 36px 0 8px; }
+.policy :is(p, ul) { max-width: 68ch; }
+.policy p + p, .policy li + li { margin-top: 12px; }
+.policy ul { margin: 0; padding-left: 20px; }
 
 @media (max-width: 1060px) {
   .plan { display: block; }

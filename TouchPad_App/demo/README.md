@@ -31,7 +31,23 @@ Claude key, so each can be added later.
 3. In the project's **Storage** tab, create a Supabase database and connect it, with no prefix on
    its variables. This sets `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`.
 4. Redeploy. The build fills the database. A change to any setting also needs a redeploy.
-5. Open `/api/status` on the site. It says whether the database and the key are connected.
+5. Open `/api/status` on the site. It says whether the database, the key and the alert emails are set up.
+
+### Get an email when something breaks
+
+1. Make a free account at [resend.com](https://resend.com) with the address that should get the alerts.
+   Until you add your own domain there, Resend sends only to that address.
+2. Create an API key in Resend. In Vercel, under **Settings > Environment Variables**, add it as
+   `RESEND_API_KEY` and the address as `ALERT_EMAIL`, for Production only. Then redeploy.
+3. Send a test, which should arrive within a minute:
+
+   ```bash
+   curl -X POST https://touchpad-six.vercel.app/api/problem -H 'content-type: application/json' -d '{"message":"Test alert"}'
+   ```
+
+You get an email when a page breaks in someone's browser, Claude can't read a question or reaches its
+daily limit, or the database or swim data can't be read. Each kind is emailed at most once an hour, so
+one email can stand for many failures. If Vercel itself is down, nothing is sent.
 
 Things to know:
 
@@ -42,7 +58,8 @@ Things to know:
 - **Edits made in Supabase show on the site within about two minutes.** They last until the sample
   data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
   to replace data whose `source` in `touchpad.dataset` is not `sample`.
-- Claude Opus 5.6 requires Anthropic to keep questions for 30 days.
+- **`privacy.html` describes what the site does with data.** Update it in the same change as anything that
+  stores or sends something new, such as accounts. Claude Opus 5.6 requires Anthropic to keep questions for 30 days.
 
 ## How a question is answered
 
@@ -76,7 +93,9 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `app/planner.js`, `app/whatif-events.js` | Roster builder: the coach's saved plan, and what each click changes |
 | `app/charts.js` | The charts |
 | `app/pages/` | The pages |
-| `api/` | The site's three addresses: data files, Claude reading, and status |
+| `privacy.html` | The privacy policy and contact address |
+| `app/report.js`, `server/alerts.js` | Error reports from browsers, and the alert emails |
+| `api/` | The site's four addresses: data files, Claude reading, error reports, and status |
 | `server/` | Database connection, limits and the Claude request behind them |
 | `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
 | `scripts/` | Build, database loading, and a local server |
