@@ -2,7 +2,7 @@
 
 import { finalFor, lapsOf, ranking } from './data.js';
 import { EMPTY, partName } from './filters.js';
-import { eventName, fullName, parseEvent, readClock } from './format.js';
+import { eventName, fullName, parseEvent, readClock, seniorClass } from './format.js';
 
 const STATE_NAMES = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
@@ -145,7 +145,7 @@ export function readQuestion(question, store, previous = null) {
   }
 
   // Class year
-  const senior = Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= 7 ? 1 : 0);
+  const senior = seniorClass(today);
   take(/\b(?:in|during|from|since) (?:20[01]\d|202[0-6])\b/g, (whole) => { unread.push(whole); });
   const grads = (y) => { if (!f.grads.includes(y)) f.grads.push(y); };
   take(/\b(?:class(?:es)? of |grad(?:uat\w+)?(?: in| year)? )?(20[23]\d)(?:'?s)?(?: grad(?:uate)?s?\b| class\b)?/g, (_, y) => grads(+y));

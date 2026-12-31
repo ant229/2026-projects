@@ -115,8 +115,9 @@ function route() {
   }
   if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
   if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
-  if (kind === 'coach' || (kind === 'whatif' && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
-  if (kind === 'whatif') return { title: 'What if', nav: 'whatif', body: () => whatifPage(store, readPlan(store), desk) };
+  const builder = kind === 'roster' || kind === 'whatif'; // its name until December 2026, so old links still work
+  if (kind === 'coach' || (builder && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
+  if (builder) return { title: 'Roster builder', nav: 'roster', body: () => whatifPage(store, readPlan(store), desk) };
   if (kind === 'shortlist') return { title: 'Potential recruits', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
   if (['swimmer', 'team', 'meet', 'event', 'compare'].includes(kind)) return { title: 'Not found', body: () => missingPage(kind) };
   return { title: 'Touchpad', nav: 'search', search: true, body: () => resultsPage(store, ask) };
@@ -138,7 +139,7 @@ function show() {
   $('ideas').innerHTML = askPanel(ask);
   document.body.dataset.page = at.search ? 'search' : 'inner';
   $('starred').textContent = shortlist.size || '';
-  $('whatif-link').hidden = !coachTeam;
+  $('roster-link').hidden = !coachTeam;
   $('coach-link').textContent = coachTeam ? store.college.teamById.get(coachTeam).coach : 'Pick a coach';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
@@ -245,7 +246,7 @@ page.addEventListener('change', onChange);
 listenForPlans(page, () => store, show);
 addEventListener('hashchange', () => { if (store) show(); });
 addEventListener('storage', ({ key }) => {
-  if (key !== 'touchpad-plans' && key !== 'touchpad-shortlist') return;
+  if (key !== 'touchpad-plans' && key !== 'touchpad-lists') return;
   rereadSaved();
   if (store) show();
 });

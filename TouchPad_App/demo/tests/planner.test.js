@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
-  available, changePlan, chooseGender, cleanPlan, eventsOf, followCoach, LIMIT, planOf, readPlan, starPlanned, starred, toggleStar,
+  available, changePlan, choose, classes, cleanPlan, eventsOf, followCoach, LIMIT, planOf, readPlan, starPlanned, starred, toggleStar,
 } from '../app/planner.js';
 import { clean, search } from '../app/filters.js';
 import { readQuestion } from '../app/reader.js';
-import { coachTeam, plans, shortlist } from '../app/saved.js';
+import { coachTeam, plans, setStar, shortlist } from '../app/saved.js';
 import { whatifPage } from '../app/pages/whatif.js';
 import { foundRecruits } from '../app/pages/add-recruit.js';
 import { store } from './helpers.js';
@@ -16,35 +16,39 @@ const FREE = '200-free-Y';
 const BACK = '200-back-Y';
 const FLY = '200-fly-Y';
 
+const [GRAD, NEXT] = classes(store);
 const now = () => readPlan(store);
 const change = (name, choice) => changePlan(store, name, choice);
 /** Uncommitted recruits with times in all of these events. */
 const recruits = (gender, ...events) => store.swimmers
-  .filter((s) => s.g === gender && !s.commit && events.every((e) => store.lines.get(s.id)?.has(e))).map((s) => s.id);
+  .filter((s) => s.g === gender && s.grad === GRAD && !s.commit && events.every((e) => store.lines.get(s.id)?.has(e))).map((s) => s.id);
 const [ann, bea] = recruits('F', FREE, BACK, FLY);
 const [cal] = recruits('M', FREE);
 
 beforeEach(() => {
   for (const team of Object.keys(plans)) delete plans[team];
-  shortlist.clear();
+  for (const { id } of store.college.teams) {
+    followCoach(store, id);
+    for (const star of shortlist) setStar(star, false);
+  }
   followCoach(store, HALLAM);
 });
 
-test('a new plan is the last championship without seniors, on every team', () => {
+test('a new plan is the last championship without graduates, on every team', () => {
   for (const { id, conference } of store.college.teams) {
     followCoach(store, id);
     const { plan, meet, gender, before, after } = now();
-    assert.deepEqual([meet.kind, meet.conference, plan.seniors, plan.manual, plan.recruits, gender], ['championship', conference, false, false, [], 'F']);
-    assert.ok(before.scenario.squad.every((s) => s.year !== 'SR'));
+    assert.deepEqual([meet.kind, meet.conference, plan.everyone, plan.manual, plan.recruits, gender], ['championship', conference, false, false, [], 'F']);
+    assert.ok(before.scenario.squad.every((s) => ['FR', 'SO'].includes(s.year)));
     assert.deepEqual(after.standings, before.score.standings);
   }
 });
 
 test('a recruit committed to another college is refused, and one committed here is not', () => {
-  const { id, g, commit } = store.swimmers.find((s) => s.commit);
+  const { id, g, commit } = store.swimmers.find((s) => s.commit && s.grad === GRAD);
   const offered = () => [
-    cleanPlan(store, g, { recruits: [id] }).recruits.includes(id),
-    available(store, g, { recruits: [] }).some((s) => s.id === id),
+    cleanPlan(store, g, GRAD, { recruits: [id] }).recruits.includes(id),
+    available(store, g, GRAD, { recruits: [] }).some((s) => s.id === id),
   ];
   assert.deepEqual(offered(), [false, false]);
   followCoach(store, store.college.teams.find((t) => t.name === commit).id);
@@ -52,11 +56,11 @@ test('a recruit committed to another college is refused, and one committed here 
 });
 
 test('a damaged or out-of-date saved plan falls back to what can still be used', () => {
-  const fresh = cleanPlan(store, 'F', undefined);
-  for (const bad of [null, 7, 'x', [], { meet: 14, seniors: 'yes', recruits: 'x', pins: [], manual: true, lineup: [] }]) {
-    assert.deepEqual(cleanPlan(store, 'F', bad), fresh);
+  const fresh = cleanPlan(store, 'F', GRAD, undefined);
+  for (const bad of [null, 7, 'x', [], { meet: 14, everyone: 'yes', recruits: 'x', pins: [], manual: true, lineup: [] }]) {
+    assert.deepEqual(cleanPlan(store, 'F', GRAD, bad), fresh);
   }
-  const { recruits: ids, pins } = cleanPlan(store, 'F', {
+  const { recruits: ids, pins } = cleanPlan(store, 'F', GRAD, {
     recruits: [ann, ann, cal, 99999, '1', null], pins: { [ann]: [FREE, FREE, 'nonsense', null], [bea]: [FREE], [cal]: 3 },
   });
   assert.deepEqual([ids, pins], [[ann], { [ann]: [FREE], [bea]: [FREE] }]);
@@ -133,16 +137,22 @@ test('a star adds to the list, a switch adds to the plan, and taking the star aw
   change('pin', { id: bea, event: eventsOf(now().lineup, bea)[0] });
   assert.deepEqual([starred(store, 'F').map((s) => s.id), now().plan.recruits], [[ann, bea], [bea]], 'adding in What if stars too');
   followCoach(store, WEXMOOR);
+  assert.deepEqual([...shortlist], [], 'each coach has a list of their own');
   change('add', { id: bea });
   toggleStar(bea);
   assert.deepEqual([shortlist.has(bea), now().plan.recruits], [false, []]);
   followCoach(store, HALLAM);
-  assert.deepEqual([now().plan.recruits, now().plan.pins], [[], {}], 'gone from every coach’s plan');
+  assert.deepEqual([shortlist.has(bea), now().plan.recruits], [true, [bea]], 'and nobody else can change it');
+  toggleStar(bea);
+  assert.deepEqual([now().plan.recruits, now().plan.pins], [[], {}]);
 });
 
 test('taking a star away copes with damaged plans, and older plans fill the list', () => {
   Object.assign(plans, { 1: 'x', 2: null, 3: { F: { recruits: 5 } }, 4: { F: { recruits: [ann, 99999, null], pins: 'x' } } });
   starPlanned(store);
+  assert.deepEqual([...shortlist], []);
+  followCoach(store, 4);
+  assert.deepEqual(planOf(store, 'F').recruits, [ann], 'a plan from before classes were split still opens');
   assert.deepEqual([...shortlist], [ann]);
   toggleStar(ann);
   assert.deepEqual(plans[4].F.recruits, [99999, null]);
@@ -156,11 +166,11 @@ test('a plan stops at the recruit limit', () => {
 
 test('each coach has a plan for women and one for men', () => {
   change('add', { id: ann });
-  chooseGender(store, 'M');
+  choose(store, { gender: 'M' });
   change('add', { id: cal });
   assert.deepEqual([now().gender, now().plan.recruits], ['M', [cal]]);
   change('meet', { value: '3' });
-  chooseGender(store, 'F');
+  choose(store, { gender: 'F' });
   assert.deepEqual([now().plan.recruits, now().meet.kind], [[ann], 'championship']);
 
   followCoach(store, WEXMOOR);
@@ -199,4 +209,42 @@ test('opening one event or the whole roster on a phone changes only that part', 
   assert.equal(opened(page({ event: '200-free-Y' })), 1);
   assert.match(page({}), /data-name="roster"/);
   assert.doesNotMatch(page({ long: new Set(['roster']) }), /data-name="roster"/);
+});
+
+test('swimmers starred before picking a coach go with that coach', () => {
+  followCoach(store, 0);
+  toggleStar(ann);
+  followCoach(store, WEXMOOR);
+  assert.deepEqual([...shortlist], [ann]);
+  followCoach(store, 0);
+  assert.deepEqual([...shortlist], []);
+});
+
+test('seniors and juniors have plans of their own, against teams without that year’s graduates', () => {
+  const junior = store.swimmers.find((s) => s.g === 'F' && s.grad === NEXT && !s.commit).id;
+  assert.deepEqual([GRAD, NEXT], [2027, 2028]);
+  change('add', { id: ann });
+  choose(store, { grad: NEXT });
+  assert.deepEqual([now().grad, now().plan.recruits, now().gone], [NEXT, [], ['SO', 'JR', 'SR']]);
+  assert.ok(now().before.scenario.squad.every((s) => s.year === 'FR'));
+  change('add', { id: junior });
+  assert.equal(cleanPlan(store, 'F', GRAD, { recruits: [junior] }).recruits.length, 0);
+  choose(store, { grad: GRAD });
+  assert.deepEqual([now().plan.recruits, now().gone], [[ann], ['JR', 'SR']]);
+  change('everyone');
+  assert.ok(now().before.scenario.squad.some((s) => s.year === 'SR'));
+});
+
+test('every team can be scored for both classes', () => {
+  for (const { id } of store.college.teams) {
+    followCoach(store, id);
+    for (const gender of ['F', 'M']) {
+      for (const grad of classes(store)) {
+        choose(store, { gender, grad });
+        const { after, scenario } = now();
+        assert.equal(after.standings.length, scenario.teams.length);
+        assert.ok(after.points > 0 && Object.values(now().lineup.relays).some((legs) => legs.every(Boolean)), `${id} ${gender} ${grad}`);
+      }
+    }
+  }
 });

@@ -188,7 +188,7 @@ test('college: the generator gives exactly the files in data/, every time', { sk
 
 test('no rival loses a relay when the seniors are left out', () => {
   for (const { id } of store.college.teams) for (const gender of ['F', 'M']) for (const meet of meetsFor(store, id)) {
-    const scenario = makeScenario(store, { team: id, gender, meet: meet.id, seniors: false });
+    const scenario = makeScenario(store, { team: id, gender, meet: meet.id, gone: ['SR'] });
     for (const relay of scenario.relays) assert.equal(scenario.rivalRelays[relay].length, meet.teams.length - 1);
   }
 });

@@ -26,9 +26,9 @@ export function shortlistPage(store, ids, view) {
   const rows = ids.map((id) => store.swimmerById.get(id)).filter(Boolean);
   const picked = (view.picked ?? '').split('-').filter((id) => rows.some((s) => String(s.id) === id));
   if (!rows.length) {
-    return html`<header class="title"><div><h1>Potential recruits</h1><p>Star a swimmer in any list to save them here, in this browser. Then compare them side by side, or switch them on in What if.</p></div></header>`;
+    return html`<header class="title"><div><h1>Potential recruits</h1><p>Star a swimmer in any list to save them here, in this browser. Then compare them side by side, or switch them on in Roster builder.</p></div></header>`;
   }
-  return html`<header class="title"><div><h1>Potential recruits</h1><p>Saved in this browser only. Pick two or three to compare.</p></div></header>
+  return html`<header class="title"><div><h1>Potential recruits</h1><p>${coachTeam ? `${store.college.teamById.get(coachTeam).coach}’s list, saved` : 'Saved'} in this browser only. Pick two or three to compare.</p></div></header>
     <table class="stack"><thead><tr><th>Compare</th><th>Swimmer</th><th class="n">Class</th><th>Best events</th><th class="n">Recruit score</th><th class="n">GPA</th><th>Status</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
       ${rows.map((s) => html`<tr><td data-l="Compare"><input type="checkbox" id="pick-${s.id}" data-pick="${s.id}" aria-label="Compare ${fullName(s)}" ${picked.includes(String(s.id)) ? 'checked' : ''} ${picked.length === 3 && !picked.includes(String(s.id)) ? 'disabled' : ''}></td>
         <td>${swimmerLink(s)}</td><td class="n" data-l="Class">${s.grad}</td><td data-l="Best events">${linesOf(store, s).filter((l) => l.event.endsWith('Y')).slice(0, 3).map((l) => `${eventName(l.event)} ${clock(l.best.time)}`).join(', ')}</td>
@@ -36,7 +36,7 @@ export function shortlistPage(store, ids, view) {
     </tbody></table>
     <p class="actions">${picked.length > 1 ? html`<a class="button" href="#compare-${picked.join('-')}">Compare ${picked.length} swimmers</a>` : html`<button class="button" disabled>Compare swimmers</button>`}
       <button class="button quiet" id="copy-shortlist">Copy as a table</button>${coachTeam > 0 && html`
-      <a class="button quiet" href="#whatif">Try them in What if</a>`}</p>`;
+      <a class="button quiet" href="#roster">Open Roster builder</a>`}</p>`;
 }
 export const shortlistText = (store, ids) => [['Name', 'Class', 'State', 'Best events', 'Recruit score', 'GPA', 'Status'],
   ...ids.map((id) => store.swimmerById.get(id)).filter(Boolean).map((s) => [fullName(s), s.grad, s.state,

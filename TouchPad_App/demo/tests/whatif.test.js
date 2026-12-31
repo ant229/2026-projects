@@ -42,7 +42,7 @@ const league = {
     ],
   },
 };
-const small = (seniors = false) => makeScenario(league, { team: 1, gender: 'M', meet: 7, seniors });
+const small = (gone = ['SR']) => makeScenario(league, { team: 1, gender: 'M', meet: 7, gone });
 const lineup = (events = {}, relays = {}) => ({ events, relays });
 const places = (field) => field.map((e) => [e.id ?? e.team, e.place, e.points]);
 
@@ -55,7 +55,7 @@ test('own swimmers use their time at the meet, or else their season best', () =>
 });
 
 test('without seniors their swims go and everyone below moves up', () => {
-  assert.deepEqual(places(scoreMeet(small(true), lineup()).events[FREE]), [[21, 1, 9], [22, 2, 4], [31, 3, 3]]);
+  assert.deepEqual(places(scoreMeet(small([]), lineup()).events[FREE]), [[21, 1, 9], [22, 2, 4], [31, 3, 3]]);
   assert.deepEqual(places(scoreMeet(small(), lineup()).events[FREE]), [[22, 1, 9], [31, 2, 4]]);
 });
 
@@ -87,7 +87,7 @@ test('a rival relay that loses a senior takes the fastest swimmer left', () => {
   const [relay] = small().rivalRelays[RELAY];
   assert.deepEqual(relay.members.map((m) => m.id), [22, 25, 23, 24]);
   assert.equal(relay.time, 2110 + 2355 + 2160 + 2260);
-  assert.equal(small(true).rivalRelays[RELAY][0].time, 2110 + 1950 + 2160 + 2260);
+  assert.equal(small([]).rivalRelays[RELAY][0].time, 2110 + 1950 + 2160 + 2260);
 });
 
 test('a rival at the limit of events is not asked to swim another relay', () => {
@@ -103,7 +103,7 @@ test('a rival at the limit of events is not asked to swim another relay', () => 
         [7, 2, 'M', MEDLEY, [22, 23, 24, 21], [2400, 2800, 2500, 1900]],
       ],
     },
-  }, { team: 1, gender: 'M', meet: 7, seniors: false }).rivalRelays;
+  }, { team: 1, gender: 'M', meet: 7, gone: ['SR'] }).rivalRelays;
   const members = (relays) => [RELAY, MEDLEY].map((event) => relays[event].map((r) => r.members.map((m) => m.id)));
   assert.deepEqual(members(withLimit(2)), [[[22, 25, 23, 24]], [[22, 23, 24, 25]]]);
   // With one event each, 25 is used up by the first relay, so 26 swims the second.
@@ -251,7 +251,7 @@ const close = 1e-6;
 const recruitIds = (gender) => store.swimmers.filter((s) => s.g === gender).map((s) => s.id);
 const pointsOf = (scenario, pins) => scoreMeet(scenario, automaticLineup(scenario, pins)).points;
 const meetOf = (team, kind) => meetsFor(store, team).find((m) => m.kind === kind).id;
-const real = (team, gender, kind) => makeScenario(store, { team, gender, meet: meetOf(team, kind), seniors: false });
+const real = (team, gender, kind) => makeScenario(store, { team, gender, meet: meetOf(team, kind), gone: ['SR'] });
 const top = (scenario, n) => suggestions(
   scenario, automaticLineup(scenario), withRecruits(scenario, store, recruitIds(scenario.gender)).squad.filter((s) => s.recruit), n,
 ).map((s) => s.recruit.id);
@@ -267,7 +267,7 @@ test('meets start with the championship, then the newest', () => {
 
 test('with seniors and the entries really made, each rival has the swims it made', () => {
   const meet = meetOf(1, 'championship');
-  const scenario = makeScenario(store, { team: 1, gender: 'M', meet, seniors: true });
+  const scenario = makeScenario(store, { team: 1, gender: 'M', meet, gone: [] });
   const rows = store.college.results.filter((r) => r[0] === meet && store.college.swimmerById.get(r[1]).g === 'M');
   const own = scenario.squad.map((s) => s.id);
   const entries = Object.fromEntries(scenario.events.map((event) => [event, rows.filter((r) => r[2] === event && own.includes(r[1])).map((r) => r[1])]));

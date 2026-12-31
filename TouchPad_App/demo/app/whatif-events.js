@@ -1,6 +1,6 @@
-// What happens when a coach clicks, picks or types on the coach menu and the What if page.
+// What happens when a coach clicks, picks or types on the coach menu and the Roster builder page.
 
-import { changePlan, chooseGender, followCoach, readPlan } from './planner.js';
+import { changePlan, choose, followCoach, readPlan } from './planner.js';
 import { foundRecruits, named } from './pages/add-recruit.js';
 import { headline } from './pages/whatif.js';
 
@@ -35,9 +35,10 @@ export function listenForPlans(page, getStore, show) {
     coach({ id }) {
       clearDesk();
       followCoach(getStore(), id);
-      if (location.hash === '#whatif') show(); else location.hash = 'whatif';
+      if (location.hash === '#roster') show(); else location.hash = 'roster';
     },
     leave() { clearDesk(); followCoach(getStore(), 0); show(); focusOn('page'); },
+    grad({ value }) { clearDesk(); choose(getStore(), { grad: Number(value) }); show(); },
     answer() { focusOn('answer', 'start'); },
     add({ id }) { add(id); },
     unpin({ id }) { change('unpin', { id }); focusOn(`recruit-${id}`); },
@@ -65,7 +66,7 @@ export function listenForPlans(page, getStore, show) {
   });
   page.addEventListener('change', ({ target }) => {
     const { pickPlan, pin, leg, event, id } = target.dataset;
-    if (pickPlan === 'gender') { clearDesk(); chooseGender(getStore(), target.value); show(); } else if (pickPlan) change(pickPlan, { value: target.value });
+    if (pickPlan === 'gender') { clearDesk(); choose(getStore(), { gender: target.value }); show(); } else if (pickPlan) change(pickPlan, { value: target.value });
     else if ('on' in target.dataset) change(target.checked ? 'add' : 'remove', { id: Number(id) });
     else if (pin) change('pin', { event: pin, id: Number(id) });
     else if (leg) change('leg', { event, leg: Number(leg), value: target.value });
