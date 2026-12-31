@@ -17,7 +17,7 @@ npm start        # then open http://localhost:8123
 ```
 
 `npm test` needs the build first. To include the database tests, set `TEST_DATABASE_URL` to an empty
-PostgreSQL database. They replace its `touchpad` schema.
+PostgreSQL database. They replace its `touchpad` and `accounts` schemas.
 
 `npm run test:browser` opens the built site in a real browser. The first time, run
 `npx playwright install chromium`. No test ever asks the real Claude, so none of them cost money.
@@ -35,11 +35,27 @@ Claude key, so each can be added later.
 3. In the project's **Storage** tab, create a Supabase database and connect it, with no prefix on
    its variables. This sets `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`.
 4. Redeploy. The build fills the database. A change to any setting also needs a redeploy.
-5. Open `/api/status` on the site. It says whether the database and the key are connected.
+5. Open `/api/status` on the site. It says whether the database, the key and the alert emails are set up.
+
+### Get an email when something breaks
+
+1. Make a free account at [resend.com](https://resend.com) with the address that should get the alerts.
+   Until you add your own domain there, Resend sends only to that address.
+2. Create an API key in Resend. In Vercel, under **Settings > Environment Variables**, add it as
+   `RESEND_API_KEY` and the address as `ALERT_EMAIL`, for Production only. Then redeploy.
+3. Send a test, which should arrive within a minute:
+
+   ```bash
+   curl -X POST https://touchpad-six.vercel.app/api/problem -H 'content-type: application/json' -d '{"message":"Test alert"}'
+   ```
+
+You get an email when a page breaks in someone's browser, Claude can't read a question or reaches its
+daily limit, or the database or swim data can't be read. Each kind is emailed at most once an hour, so
+one email can stand for many failures. If Vercel itself is down, nothing is sent.
 
 Things to know:
 
-- **Anyone with the address can use the site.** There is no sign-in yet. Claude reads at most 10
+- **Anyone with the address can use the site.** Signing in only adds a saved list and plans (see Coach accounts). Claude reads at most 10
   questions a minute for one visitor and 200 a day in total (`server/limits.js`). Without the
   database those limits are rough, so also set a monthly spend limit in the Claude Console.
 - **A question Claude has read before costs nothing.** Its answer is kept for up to 30 days in Vercel's
@@ -48,8 +64,10 @@ Things to know:
   toward the limits. A change to the model or the instructions starts fresh.
 - **Free Supabase projects pause when idle.** The site then uses its bundled copy of the same sample data.
 - **Edits made in Supabase show on the site within about two minutes.** They last until the sample
-  data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
+  data or `db/schema.sql` changes, when the next deployment replaces the sample data. Accounts stay. The loader refuses
   to replace data whose `source` in `touchpad.dataset` is not `sample`.
+- **`privacy.html` describes what the site does with data.** Update it in the same change as anything that
+  stores or sends something new, such as accounts.
 
 ## How a question is answered
 
@@ -72,12 +90,34 @@ one read correctly, what it cost and how long it took. It needs a Claude key and
 To switch, change `MODEL` in `server/reader.js`. The number of swimmers makes no difference to the choice,
 because Claude never sees them. The questions are in `scripts/compare_questions.js`.
 
-## What if
+## Roster builder
 
-A coach picks themselves from a menu, adds recruits, and sees the change in points, places and lineup
-at a meet from last season. The menu stands in for sign-in and protects nothing: in the real product a
-coach's account opens this, checked on the server, and swimmers never see it.
+A coach picks themselves from a menu, saves recruits, switches between high school seniors and juniors, and sees the change in points, places and lineup
+at a meet from last season. The menu is for the demo and protects nothing. A coach with an account
+skips it, because signing in opens their own team.
 `../docs/what-if.md` has the rules, the data and the choices behind it.
+
+## Coach accounts
+
+They need the database, and appear by themselves once it is connected. There is no public sign-up. The owner invites
+each coach in Supabase's SQL editor, with the team's name exactly as the site shows it:
+
+```sql
+select accounts.invite('coach@school.edu', 'Dana Reyes', 'Hallam Valley University');
+```
+
+It answers with the end of a link, `/#join-...`. Put the site's address in front and email it to that coach only, because
+whoever opens it first sets the password. It works once, for 7 days. Run the same line again when a coach forgets their
+password. To delete a coach and everything they saved: `delete from accounts.coaches where email = 'coach@school.edu';`
+
+- **The server decides who is asking.** The cookie holds a random code, and the team and list come from the account it
+  belongs to. An id sent by the page can only make a request fail.
+- **Each change is sent by itself,** such as "add swimmer 12". It waits in the browser until the server confirms it, so
+  a lost connection or an ended session loses nothing, and sending it twice does no harm. When two devices change
+  the same plan, the later one wins.
+- **Accounts live in their own `accounts` schema** (`db/accounts.sql`), which no deployment ever replaces. The code
+  behind them is `server/accounts.js`. Its `checkPassword()` is the part a SwimCloud sign-in would replace.
+- **The sample swimmers stay public.** Sign-in protects what a coach saves, not the data, which every visitor downloads.
 
 ## Where things are
 
@@ -88,13 +128,16 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `app/data.js` | Loads the data and works out best times, drops, pacing and points |
 | `app/filters.js` | The search |
 | `app/reader.js`, `app/claude.js` | The two question readers. `app/reader/` holds the steps of the first |
-| `app/whatif.js` | What if: scores a meet, places recruits and builds the best lineup |
-| `app/planner.js`, `app/whatif-events.js` | What if: the coach's saved plan, and what each click changes |
+| `app/whatif.js` | Roster builder: scores a meet, places recruits and builds the best lineup |
+| `app/planner.js`, `app/whatif-events.js` | Roster builder: the coach's saved plan, and what each click changes |
 | `app/charts.js` | The charts |
 | `app/pages/` | The pages |
-| `api/` | The site's three addresses: data files, Claude reading, and status |
-| `server/` | Database connection, limits and the Claude request behind them |
-| `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
+| `privacy.html` | The privacy policy and contact address |
+| `app/report.js`, `server/alerts.js` | Error reports from browsers, and the alert emails |
+| `app/account.js`, `app/account-events.js` | Signing in, and sending a coach's changes to their account |
+| `api/` | The site's addresses: data files, Claude reading, accounts, error reports and status |
+| `server/` | Database connection, accounts, limits and the Claude request behind them |
+| `db/` | The Supabase tables, for the sample data and for accounts, and Supabase's public certificate, used to check the connection |
 | `scripts/` | Build, database loading, a local server, and the Claude model comparison |
 | `tests/` | `questions.test.js` makes up thousands of questions with known answers, and `answers.test.js` checks the search against a separate calculation |
 

@@ -1,6 +1,6 @@
 // Reads what a question says about the swimmer: names, class, gender, places, commitment, grades and height.
 
-import { fullName } from '../format.js';
+import { fullName, seniorClass } from '../format.js';
 import { ANY_STROKE, FILLER, MAJORS, REGIONS, STATE_NAMES } from './words.js';
 
 /** Runs before every other step, or the words after a "not" would be read as their opposite. */
@@ -52,7 +52,7 @@ export function readTeam(q) {
 /** Class year and gender. */
 export function readClassAndGender(q) {
   const { filters: f, store, take, unread } = q;
-  const senior = Number(store.asOf.slice(0, 4)) + (Number(store.asOf.slice(5, 7)) >= 7 ? 1 : 0);
+  const senior = seniorClass(store.asOf);
   take(/\b(?:in|during|from|since) (?:20[01]\d|202[0-6])\b/g, (whole) => { unread.push(whole); });
   // "Replace our senior flyer" describes someone already on the team, not the recruit.
   take(new RegExp(`\\breplac(?:e|es|ing)(?: (?:our|my|the|an?))?(?: (?:graduating|departing|seniors?|best|top))*(?= (?:${ANY_STROKE}|sprint|distance|\\d))`, 'g'));

@@ -1,5 +1,4 @@
-import { canRecruit, isFull, onRoster } from '../planner.js';
-import { coachTeam, shortlist } from '../saved.js';
+import { shortlist } from '../saved.js';
 import { eventName, fullName, html } from '../format.js';
 
 export const teamLink = (team) => html`<a href="#team-${team.id}">${team.name}</a>`;
@@ -7,16 +6,8 @@ export const swimmerLink = (s) => html`<a class="person" href="#swimmer-${s.id}"
 
 export function star(s, words = false) {
   const on = shortlist.has(s.id);
-  return html`<button class="star ${words ? 'button' : ''}" data-star="${s.id}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${fullName(s)} ${on ? 'from' : 'to'} shortlist">
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>${words && html`<span>${on ? 'On shortlist' : 'Add to shortlist'}</span>`}</button>`;
-}
-
-/** Only a coach sees this, and not for a swimmer who has promised to go elsewhere. */
-export function rosterButton(store, s) {
-  if (!coachTeam || !canRecruit(store, s)) return null;
-  const on = onRoster(store, s);
-  const full = !on && isFull(store, s);
-  return html`<button class="button quiet roster-add" id="roster-${s.id}" data-do="roster" data-id="${s.id}" aria-pressed="${on}" aria-label="${on ? 'Remove' : 'Add'} ${fullName(s)} ${on ? 'from' : 'to'} potential roster" ${full ? 'disabled' : ''}>${on ? 'On potential roster' : full ? 'Potential roster is full' : 'Add to potential roster'}</button>`;
+  return html`<button class="star ${words ? 'button' : ''}" data-star="${s.id}" aria-pressed="${String(on)}" aria-label="${on ? 'Remove' : 'Add'} ${fullName(s)} ${on ? 'from' : 'to'} potential recruits">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg>${words && html`<span>${on ? 'In potential recruits' : 'Add to potential recruits'}</span>`}</button>`;
 }
 
 export const points = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });

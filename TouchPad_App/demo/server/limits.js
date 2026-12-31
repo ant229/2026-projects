@@ -1,6 +1,7 @@
 // Caps how many questions go to Claude, because each one costs money and nobody signs in yet.
 
 import { createHmac } from 'node:crypto';
+import { report } from './alerts.js';
 import { databaseAddress, transaction } from './database.js';
 
 export const PER_MINUTE = 10; // for one visitor
@@ -44,7 +45,7 @@ export async function limitReached(ip, secret) {
   try {
     return await countInDatabase(address, visitor);
   } catch (error) {
-    console.error('Claude use could not be counted in the database, so only this server counted it.', error);
+    await report('Claude use could not be counted in the database, so only one server counted it', error);
     return null;
   }
 }
