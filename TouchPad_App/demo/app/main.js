@@ -44,6 +44,8 @@ async function askQuestion(question, { save = true } = {}) {
     else load();
     return;
   }
+  // Pressing Search again must not pay for the same question twice.
+  if (words === ask.question && (ask.reading || (ask.answer && ask.filters === ask.answer))) { showSearch(); return; }
   const turn = ++ask.turn;
   ask.stop?.();
   const previous = ask.filters;
@@ -54,7 +56,7 @@ async function askQuestion(question, { save = true } = {}) {
     location.hash = read.open;
     return;
   }
-  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false, canRetry: false });
+  Object.assign(ask, { question: words, corrected: read.corrected, shown: null, reading: false, canRetry: false, answer: null });
   box.value = words;
   const useRules = (readBy) => Object.assign(ask, { filters: clean(read.filters, store), unread: read.unread, readBy, reading: false });
 
@@ -79,7 +81,7 @@ async function askQuestion(question, { save = true } = {}) {
       console.warn('Claude could not read the question, so the built-in reader was used.', error?.code ?? error?.message);
     }
     if (turn !== ask.turn) return; // a newer question replaced this one
-    if (answer) Object.assign(ask, { ...answer, readBy: 'claude', reading: false });
+    if (answer) Object.assign(ask, { ...answer, answer: answer.filters, readBy: 'claude', reading: false });
     else Object.assign(useRules('fallback'), { canRetry: failed });
     if (route().search) show(); // someone who moved to another page while waiting stays there
     return;
@@ -157,6 +159,8 @@ function show() {
 function onClick(event) {
   const at = event.target.closest('[data-ask],[data-chip],[data-star],[data-set],[data-more],[data-skip],[data-retry],#reload,#copy-shortlist');
   if (!at) return;
+  // The first click of a double click redraws the page, so the second would land on something else.
+  if (event.detail > 1 && ('ask' in at.dataset || 'skip' in at.dataset || 'retry' in at.dataset)) { event.preventDefault(); return; }
   if (at.id === 'reload') { load(); return; }
   if ('skip' in at.dataset) { ask.skip(); return; }
   if ('retry' in at.dataset) { ask.retry(); return; }

@@ -269,7 +269,7 @@ export function chips(f, store) {
   if (f.team) add(`Team: ${f.team}`, { team: null });
   if (f.name) add(`Name: ${f.name}`, { name: null });
   if (f.committed !== null) add(f.committed ? 'Committed' : 'Uncommitted', { committed: null });
-  if (f.gpaMin) add(`GPA ${f.gpaMin.toFixed(1)} or higher`, { gpaMin: null });
+  if (f.gpaMin) add(`GPA ${f.gpaMin.toFixed(2).replace(/0$/, '')} or higher`, { gpaMin: null });
   if (f.major) add(`Interested in ${f.major.toLowerCase()}`, { major: null });
   if (f.heightMin) add(`${height(f.heightMin)} or taller`, { heightMin: null });
   if (f.heightMax) add(`${height(f.heightMax)} or shorter`, { heightMax: null });

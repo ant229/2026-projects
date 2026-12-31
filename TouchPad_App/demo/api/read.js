@@ -1,9 +1,11 @@
 // POST /api/read turns { question, previous } into { filters, unread } with Claude.
 
 import { readFile } from 'node:fs/promises';
+import { instructions } from '../app/claude.js';
 import { report } from '../server/alerts.js';
+import { savedAnswers } from '../server/answers.js';
 import { limitReached } from '../server/limits.js';
-import { readWithClaude } from '../server/reader.js';
+import { currentSearch, MODEL, readWithClaude } from '../server/reader.js';
 
 const MAX_BODY = 6000;
 const refuse = (status, error) => Response.json({ error }, { status, headers: { 'cache-control': 'no-store' } });
@@ -26,17 +28,24 @@ export async function POST(request) {
   const question = typeof body?.question === 'string' ? body.question.trim() : '';
   if (!question || question.length > 300) return refuse(400, 'Ask a question of up to 300 characters.');
 
-  // Vercel sets this header itself, so a visitor cannot fake it.
-  const limit = await limitReached(request.headers.get('x-real-ip') ?? 'unknown', apiKey);
-  if (limit === 'minute') return refuse(429, 'That is a lot of questions in one minute. Wait a moment.');
-  if (limit === 'day') {
-    await report('Claude has reached its limit of questions for today', 'Until older questions pass out of the last 24 hours, the built-in rules read every question.');
-    return refuse(429, 'Claude has read as many questions as it is allowed today. The built-in rules still work.');
-  }
-
   try {
     facts ??= JSON.parse(await readFile(new URL('../data/facts.json', import.meta.url), 'utf8'));
-    const answer = await readWithClaude({ question, previous: body.previous, facts, apiKey, signal: request.signal });
+    const current = currentSearch(body.previous, facts);
+    const saved = savedAnswers({ question, current, reader: [MODEL, instructions(facts)], secret: apiKey });
+    // Looked up before the limits, because a saved answer costs nothing.
+    const known = await saved.find();
+    if (known) return Response.json(known, { headers: { 'cache-control': 'no-store' } });
+
+    // Vercel sets this header itself, so a visitor cannot fake it.
+    const limit = await limitReached(request.headers.get('x-real-ip') ?? 'unknown', apiKey);
+    if (limit === 'minute') return refuse(429, 'That is a lot of questions in one minute. Wait a moment.');
+    if (limit === 'day') {
+      await report('Claude has reached its limit of questions for today', 'Until older questions pass out of the last 24 hours, only saved answers and the built-in rules are used.');
+      return refuse(429, 'Claude has read as many questions as it is allowed today. The built-in rules still work.');
+    }
+
+    const { newSearch, ...answer } = await readWithClaude({ question, current, facts, apiKey, signal: request.signal });
+    await saved.save(answer, newSearch);
     return Response.json(answer, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     // Someone who left or skipped the wait is not a fault.
