@@ -5,16 +5,22 @@ import { readFile } from 'node:fs/promises';
 import { extname, normalize } from 'node:path';
 import { Readable } from 'node:stream';
 import * as data from '../api/data.js';
+import * as join from '../api/join.js';
 import * as problem from '../api/problem.js';
 import * as read from '../api/read.js';
+import * as saved from '../api/saved.js';
+import * as session from '../api/session.js';
 import * as status from '../api/status.js';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const ROUTES = {
+  '/api/join': join, '/api/problem': problem, '/api/read': read, '/api/saved': saved, '/api/session': session, '/api/status': status,
+};
 const { headers: [{ headers: SECURITY }] } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url)));
 
 async function answer(request) {
   const { pathname } = new URL(request.url);
-  const route = pathname.startsWith('/data/') ? data : { '/api/problem': problem, '/api/read': read, '/api/status': status }[pathname];
+  const route = pathname.startsWith('/data/') ? data : ROUTES[pathname];
   if (route) return route[request.method]?.(request) ?? new Response('Method not allowed', { status: 405 });
   const file = pathname === '/' ? '/index.html' : normalize(pathname);
   try {

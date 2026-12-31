@@ -86,8 +86,16 @@ export async function loadDatabase(address) {
   });
 }
 
+/** Apart from the sample data, so a problem with one does not stop the other. Accounts are never replaced. */
+export const prepareAccounts = (address) => transaction(address, '', async (client) => {
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('accounts'))"); // two deployments can build at once
+  await client.query(read('db/accounts.sql'));
+});
+
 if (import.meta.filename === process.argv[1]) {
   const address = databaseAddress('load');
   if (!address) throw new Error('Set POSTGRES_URL to the database to fill');
+  await prepareAccounts(address);
+  console.log('Coach accounts are ready.');
   console.log(`Database ${await loadDatabase(address)}.`);
 }
