@@ -1,6 +1,7 @@
 // The three files the page loads, read from the database when there is one.
 
 import { readFile } from 'node:fs/promises';
+import { report } from './alerts.js';
 import { databaseAddress, transaction } from './database.js';
 
 export const FILES = ['core.json', 'swims.csv', 'relays.csv'];
@@ -74,7 +75,7 @@ async function read() {
   } catch (error) {
     // Free Supabase projects pause when idle. The bundled copy is the same invented sample data, so
     // a demo can go on. Take this out before any real data goes in, or old data could pass for new.
-    console.error('The database could not be read, so the bundled sample data was used.', error);
+    await report('The database could not be read, so the bundled sample data was used', error);
     return { files: await readBundled(), source: 'bundled', problem: 'The database could not be read' };
   }
 }

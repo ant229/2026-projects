@@ -25,4 +25,4 @@ if (databaseAddress('load')) {
 
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist');
-for (const item of ['index.html', 'app']) cpSync(item, `dist/${item}`, { recursive: true });
+for (const item of ['index.html', 'privacy.html', 'app']) cpSync(item, `dist/${item}`, { recursive: true });

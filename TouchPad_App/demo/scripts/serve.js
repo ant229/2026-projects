@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, normalize } from 'node:path';
 import { Readable } from 'node:stream';
 import * as data from '../api/data.js';
+import * as problem from '../api/problem.js';
 import * as read from '../api/read.js';
 import * as status from '../api/status.js';
 
@@ -13,7 +14,7 @@ const { headers: [{ headers: SECURITY }] } = JSON.parse(await readFile(new URL('
 
 async function answer(request) {
   const { pathname } = new URL(request.url);
-  const route = pathname.startsWith('/data/') ? data : { '/api/read': read, '/api/status': status }[pathname];
+  const route = pathname.startsWith('/data/') ? data : { '/api/problem': problem, '/api/read': read, '/api/status': status }[pathname];
   if (route) return route[request.method]?.(request) ?? new Response('Method not allowed', { status: 405 });
   const file = pathname === '/' ? '/index.html' : normalize(pathname);
   try {
