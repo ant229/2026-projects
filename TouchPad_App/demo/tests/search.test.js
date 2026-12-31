@@ -36,6 +36,30 @@ const QUESTIONS = {
   'men with at least 3 events that would score': ['Men', 'Would score in 3 or more events'],
   'swimmers from Arizona': ['AZ'],
   'IMers who make the A final': ['200 IM or 400 IM, makes our conference A final'],
+  'men in the 200 free and 4:30 or faster 500 free': ['Men', '200 free', '500 free, 4:30.00 or faster'],
+  '100 free under 48 50 free under 21': ['100 free, under 48.00', '50 free, under 21.00'],
+  'men who swim under 21 in the 50 and under 46 in the 100': ['Men', '50 free, under 21.00', '100 free, under 46.00'],
+  'backstrokers under 50 in the 100': ['100 back, under 50.00'],
+  '50 yard back 25.5 or faster': ['50 back, 25.50 or faster'],
+  'women under 2 minutes in the 200 fly': ['Women', '200 fly, under 2:00.00'],
+  'under 1 minute and 5 seconds in the 100 breast': ['100 breast, under 1:05.00'],
+  'men 100 free under 45 seconds': ['Men', '100 free, under 45.00'],
+  'women who split 27.5 seconds or better on the last 50 of the 200 free': ['Women', '200 free, last 50 27.50 or faster'],
+  'who dropped 2 minutes in the 1650': ['1650 free, dropped at least 120.00 s this season'],
+  'women who dropped .5 in the 50 free': ['Women', '50 free, dropped at least 0.50 s this season'],
+  '50 free 20.9 men': ['Men', '50 free, 20.90 or faster'],
+  '100 fly 55-57 women': ['Women', '100 fly, from 55.00 to under 57.00'],
+  '100 breast 58 to 1:00 men': ['Men', '100 breast, from 58.00 to under 1:00.00'],
+  '200 meter free under 2:00': ['200 free LCM, under 2:00.00'],
+  '50m freestyle under 25': ['50 free LCM, under 25.00'],
+  '100 yard free under 48': ['100 free, under 48.00'],
+  '200 free women with a 3.5 GPA under 1:55': ['Women', '200 free, under 1:55.00', 'GPA 3.5 or higher'],
+  'GPA above 3.75': ['GPA 3.75 or higher'],
+  'a 4.0 student': ['GPA 4.0 or higher'],
+  'men taller than 190 cm': ['Men', '6\'3" or taller'],
+  'engineering majors': ['Interested in engineering'],
+  'WOMEN IN THE 200 FREE OR 200 FLY FOR ME': ['Women', '200 free or 200 fly'],
+  "Rutherglen's times": ['Name: Rutherglen'],
 };
 for (const [question, expected] of Object.entries(QUESTIONS)) {
   test(`reads: ${question}`, () => {
@@ -150,6 +174,12 @@ test('reports what it cannot search instead of guessing', () => {
     'women who would score in the 50 back': [/not an individual event/, ['Women', '50 back']],
     'breaststrokers under 28': [/nobody could swim/, ['100 breast or 200 breast']],
     'juniors exept women': [/except women/, ['Class of 2028']],
+    'men faster than Ivy Rutherglen': [/faster than ivy rutherglen/, ['Men']],
+    '100 free under 50 under 48': [/already has a time/, ['100 free, under 50.00']],
+    'girls with a 4.5 GPA': [/up to 4.0/, ['Women']],
+    'class of 2020 women': [/out of high school/, ['Women']],
+    'girls whose best event is the 200 fly': [/best event/, ['Women', '200 fly']],
+    '100 free long course under 55 and 200 free short course': [/not both/, ['100 free LCM, under 55.00', '200 free LCM']],
   };
   for (const [question, [report, chips]] of Object.entries(cases)) {
     const read = words(question);
@@ -263,6 +293,19 @@ test('a follow-up narrows the last search', () => {
   assert.deepEqual(words('only 200 free under 1:49', either).chips, ['200 free, under 1:49.00']);
 });
 
+test('a follow-up about a time, a drop or a distance is about the event already on the page', () => {
+  const after = (...questions) => questions.reduce((previous, question) => {
+    const read = readQuestion(question, store, previous);
+    assert.deepEqual(read.unread, [], question);
+    return clean(read.filters, store);
+  }, null);
+  const shown = (...questions) => chips(after(...questions), store).map((c) => c.words);
+  assert.deepEqual(shown('women under 1:55 in the 200 free', 'make it under 1:50'), ['Women', '200 free, under 1:50.00']);
+  assert.deepEqual(shown('women in the 200 free', 'which of them dropped time'), ['Women', '200 free, dropped time this season']);
+  assert.deepEqual(shown('breaststrokers', 'only the 100'), ['100 breast']);
+  assert.equal(after('women in the 200 free', 'sort by gpa').sort, 'gpa');
+});
+
 test('results meet every filter, in order', () => {
   const { rows } = search(store, words('uncommitted women under 1:55 in the 200 free, GPA 3.4 or higher').filters);
   assert.ok(rows.length > 3);
@@ -310,6 +353,8 @@ test("Claude's answer is checked before it is used", async () => {
   assert.deepEqual(chips(loose.filters, store).map((c) => c.words), ['Women', '100 fly, under 55.00']);
   assert.deepEqual(loose.unread, ['a time with no event']);
   await assert.rejects(askClaude(sample('sorry'), 'q', store, null));
+  const refused = await askClaude(sample({ filters: { gender: 'F', gpaMin: 4.5, grads: ['senior'] } }), 'q', store, null);
+  assert.deepEqual(refused.unread, ['a class year it could not use', 'a GPA it could not use']);
 });
 
 test('a free relay question never counts the last leg of a medley relay', () => {
