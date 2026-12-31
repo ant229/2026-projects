@@ -1,4 +1,4 @@
-// What if: scores a past college meet again with recruits added. The rules are in docs/what-if.md.
+// Roster builder: scores a past college meet again with recruits added. The rules are in docs/what-if.md.
 
 import { linesOf } from './data.js';
 import { fullName, parseEvent } from './format.js';
@@ -30,8 +30,12 @@ const entrant = (scenario, person, { recruit, year, times, legTimes = times }) =
   legs: Object.fromEntries(scenario.relays.flatMap(relayLegs).filter((leg) => legTimes[`${leg}-Y`]).map((leg) => [leg, legTimes[`${leg}-Y`]])),
 });
 
-/** The meet as it was, without the coach's own entries. `team` and `meet` stay ids. */
-export function makeScenario(store, { team, gender, meet, seniors }) {
+/** Which college years will have graduated before this high school class arrives. */
+export const gradOf = (store, year) => store.college.season + 1 + ['SR', 'JR', 'SO', 'FR'].indexOf(year);
+export const goneBy = (store, grad) => ['FR', 'SO', 'JR', 'SR'].filter((year) => gradOf(store, year) <= grad);
+
+/** The meet as it was, without the coach's own entries or the years in `gone`. `team` and `meet` stay ids. */
+export function makeScenario(store, { team, gender, meet, gone }) {
   const { college } = store;
   const { rules, teams } = college.meetById.get(meet);
   const swims = college.results.filter((r) => r[0] === meet && college.swimmerById.get(r[1]).g === gender);
@@ -48,7 +52,7 @@ export function makeScenario(store, { team, gender, meet, seniors }) {
   for (const [, id, event, time] of swims) swum.set(id, { ...swum.get(id), [event]: time });
   const squads = new Map(teams.map((id) => [id, []]));
   for (const s of college.swimmers) {
-    if (s.g !== gender || !squads.has(s.team) || (s.year === 'SR' && !seniors)) continue;
+    if (s.g !== gender || !squads.has(s.team) || gone.includes(s.year)) continue;
     const fifties = Object.fromEntries(MEDLEY.map((stroke) => [`50-${stroke}-Y`, s.fifties[stroke]]));
     const times = { ...college.bests.get(s.id), ...swum.get(s.id) };
     squads.get(s.team).push(entrant(scenario, s, { recruit: false, year: s.year, times, legTimes: { ...times, ...fifties } }));

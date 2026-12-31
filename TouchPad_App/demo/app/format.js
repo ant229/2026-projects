@@ -36,6 +36,8 @@ export function day(iso, withYear = true) {
   return `${MONTHS[m - 1]} ${d}${withYear ? `, ${y}` : ''}`;
 }
 export const seasonOf = (iso) => Number(iso.slice(0, 4)) - (Number(iso.slice(5, 7)) >= 9 ? 0 : 1);
+/** The class that is in its last year of high school, or about to start it. */
+export const seniorClass = (iso) => Number(iso.slice(0, 4)) + (Number(iso.slice(5, 7)) >= 7 ? 1 : 0);
 export const seasonName = (year) => `${year}–${String(year + 1).slice(2)}`;
 
 export const height = (cm) => {

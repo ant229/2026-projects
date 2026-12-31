@@ -1,40 +1,54 @@
 import {
-  clock, count, day, eventName, fullName, html,
+  clock, count, day, eventName, fullName, html, seasonName,
 } from '../format.js';
 import {
-  eventsOf, fixedEntries, LIMIT,
+  canRecruit, classes, eventsOf, fixedEntries, LIMIT, starred,
 } from '../planner.js';
-import { placings, refusal, relayLegs, whatChanged } from '../whatif.js';
+import { gradOf, placings, refusal, relayLegs, whatChanged } from '../whatif.js';
 import { GENDERS } from './browse.js';
-import { addRecruit } from './add-recruit.js';
-import { listed, options, ordinal, points } from './shared.js';
+import { addRecruit, strongest } from './add-recruit.js';
+import { listed, options, ordinal, points, star } from './shared.js';
 
 const signed = (n) => (Math.abs(n) < 0.05 ? '0' : `${n < 0 ? '−' : '+'}${points(Math.abs(n))}`);
 
 export function whatifPage(store, now, view) {
   const { plan, team } = now;
   const started = plan.recruits.length > 0;
-  return html`<header class="title"><div><h1>What if</h1><p>See what potential recruits would do for ${team.name}.</p></div></header>
+  const saved = starred(store, now.gender).length > 0;
+  const nowStandings = () => html`<section class="sides now">${standings(now, 'Now', now.before.score)}</section>`;
+  return html`<header class="title"><div><h1>Roster builder</h1><p>See what potential recruits would do for ${team.name}.</p></div></header>
+    ${classBar(store, now)}
     ${controls(now)}
-    ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
-      <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
-        ${rosterNextYear(now, view)}${lineupSection(now, view)}${movers(now, view)}
-        <p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p></div></div>`
-    : html`${addRecruit(store, now, view)}<section class="sides now">${standings(now, 'Now', now.before.score)}</section>
-      ${rosterNextYear(now, view)}${lineupSection(now, view)}${plan.manual && movers(now, view)}`}`;
+    ${saved ? html`<div class="plan">${started ? answer(now) : nowStandings()}${chosen(store, now, view)}
+      <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">${FULL}</p>`}
+        ${rosterNextYear(store, now, view)}${lineupSection(now, view)}${(started || plan.manual) && movers(now, view)}
+        ${started && html`<p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p>`}</div></div>`
+    : html`${addRecruit(store, now, view)}${nowStandings()}
+      ${rosterNextYear(store, now, view)}${lineupSection(now, view)}${plan.manual && movers(now, view)}`}`;
 }
 
 /** On a phone, a long table starts with its first rows. The button opens the rest. */
 const rest = (view, name, hidden) => (hidden && !view.long.has(name) ? 'rest' : '');
 const showAll = (view, name, words) => !view.long.has(name) && html`<button class="button quiet phone" data-do="long" data-name="${name}">${words}</button>`;
 
+const CLASS_NAMES = ['Seniors', 'Juniors'];
+const YEAR_NAMES = { FR: 'freshmen', SO: 'sophomores', JR: 'juniors', SR: 'seniors' };
+const inWords = (list) => new Intl.ListFormat('en-US').format(list);
+
+/** Seniors and juniors arrive in different years, so each class has a plan and a team of its own. */
+function classBar(store, { gender, grad, gone, plan }) {
+  const arriving = CLASS_NAMES[classes(store).indexOf(grad)];
+  return html`<div class="classes" role="group" aria-label="High school class">${classes(store).map((year, i) => html`<button id="class-${year}" data-do="grad" data-value="${year}" aria-pressed="${String(year === grad)}"><b>${CLASS_NAMES[i]}</b> <span>Class of ${year}, ${starred(store, gender, year).length} saved</span></button>`)}</div>
+    <p class="lead">High school ${arriving.toLowerCase()} arrive in fall ${grad}. ${plan.everyone ? 'Every college swimmer from last season is counted, including those who will have graduated.' : `Last season’s college ${inWords(gone.map((year) => YEAR_NAMES[year]))} will have graduated by then, so they are off every team.`}</p>`;
+}
+
 function controls({ plan, gender, meets }) {
   return html`<div class="filters">
       <label>Team <select id="plan-gender" data-pick-plan="gender">${options(GENDERS, gender)}</select></label>
       <label>Meet <select id="plan-meet" data-pick-plan="meet">${options(meets.map((m) => [m.id, `${m.name}, ${day(m.start)}`]), plan.meet)}</select></label>
-      <label class="check"><input type="checkbox" id="plan-seniors" data-pick-plan="seniors" ${plan.seniors ? '' : 'checked'}> Leave out seniors</label>
+      <label class="check"><input type="checkbox" id="plan-everyone" data-pick-plan="everyone" ${plan.everyone ? '' : 'checked'}> Leave out graduates</label>
     </div>
-    <p class="note">Scored on that meet’s times. ${plan.seniors ? 'Seniors are included.' : 'Seniors are out for every team.'} Potential recruits use their best yards times to date, with no predicted drops.</p>`;
+    <p class="note">Scored on that meet’s times. Potential recruits use their best yards times to date, with no predicted drops.</p>`;
 }
 
 // ---------- the answer ----------
@@ -86,10 +100,26 @@ function bar(total, before, most, own) {
 // ---------- one recruit ----------
 
 const SHOWN = 4;
+const FULL = `Up to ${LIMIT} potential recruits can be on at once. Turn one off to use another.`;
 
-/** The side menu: everyone picked so far, with their events. */
+/** The side menu: everyone starred. Those switched on swim in the plan and show their events. */
 const chosen = (store, now, view) => html`<section class="chosen" aria-labelledby="chosen-title"><h2 id="chosen-title">Potential recruits</h2>
-  ${now.plan.recruits.map((id) => recruitBlock(store, now, id, view))}</section>`;
+  <p class="note">${now.plan.recruits.length >= LIMIT ? FULL : starred(store, now.gender, now.grad).length ? 'Turn a swimmer on to count them in the lineup and points.' : `Nobody saved from the class of ${now.grad} yet.`}</p>
+  ${starred(store, now.gender, now.grad).map((s) => (now.plan.recruits.includes(s.id) ? recruitBlock(store, now, s.id, view) : html`<article class="recruit">${recruitHead(store, now, s, false)}
+    <p class="note">${canRecruit(store, s) ? `${s.grad}, ${s.state}, ${strongest(store, s)}` : `Committed to ${s.commit}, so not available.`}</p></article>`))}
+  ${tooYoung(store, now)}</section>`;
+
+/** By the time these swimmers arrive, everyone on the sample college teams will have graduated. */
+function tooYoung(store, { gender }) {
+  const younger = starred(store, gender).filter((s) => s.grad > classes(store)[1]);
+  return younger.length > 0 && html`<p class="note">Also on your list, but too young to plan for yet: ${younger.map((s) => `${fullName(s)} (${s.grad})`).join(', ')}.</p>`;
+}
+
+function recruitHead(store, { plan }, s, on) {
+  const closed = !on && (plan.recruits.length >= LIMIT || !canRecruit(store, s));
+  return html`<div class="head"><h3 id="recruit-${s.id}" tabindex="-1"><label class="check"><input type="checkbox" role="switch" class="switch" id="on-${s.id}" data-on data-id="${s.id}" ${on ? 'checked' : ''} ${closed ? 'disabled' : ''}> ${fullName(s)}</label></h3>
+    <a href="#swimmer-${s.id}" aria-label="${fullName(s)}, times and splits">Times</a>${star(s)}</div>`;
+}
 
 function recruitBlock(store, now, id, view) {
   const { plan, scenario, lineup, meet } = now;
@@ -99,8 +129,7 @@ function recruitBlock(store, now, id, view) {
   const all = placings(scenario, lineup, scenario.squad.find((s) => s.id === id));
   const rows = view.open.has(id) ? all : all.filter((p, i) => i < SHOWN || mine.includes(p.event));
   const blocked = blockedEvents(now, id, rows, mine);
-  return html`<article class="recruit"><div class="head"><h3 id="recruit-${id}" tabindex="-1"><a href="#swimmer-${id}">${fullName(swimmer)}</a></h3>
-      <button class="link" data-do="remove" data-id="${id}" aria-label="Remove ${fullName(swimmer)}">Remove</button></div>
+  return html`<article class="recruit">${recruitHead(store, now, swimmer, true)}
     <p>${points(earned(now, id))} points in ${count(mine.length, 'event')}${relays.length > 0 && html`, and swims the ${listed(relays)}`}</p>
     <table><thead><tr><th>Swims</th><th class="n">Time</th><th class="n">Place</th><th class="n">Points</th></tr></thead><tbody>
       ${rows.map((p) => html`<tr><td><label class="check"><input type="checkbox" id="pin-${id}-${p.event}" data-pin="${p.event}" data-id="${id}" ${mine.includes(p.event) ? 'checked' : ''} ${blocked.has(p.event) ? 'disabled' : ''}> ${eventName(p.event)}</label></td>
@@ -126,19 +155,19 @@ function reasons(blocked) {
 const earned = ({ lineup, after }, id) => eventsOf(lineup, id)
   .reduce((sum, event) => sum + after.events[event].find((x) => x.id === id).points, 0);
 const TOP = 5;
-const NEXT_YEAR = { FR: 'Sophomore', SO: 'Junior', JR: 'Senior' };
+const COLLEGE_YEARS = ['Senior', 'Junior', 'Sophomore'];
 
-/** Everyone returning, a year older, and the potential recruits picked so far. */
-function rosterNextYear(now, view) {
-  const { scenario, lineup } = now;
-  const roster = scenario.squad.filter((s) => s.year !== 'SR').map((s) => ({ ...s, points: earned(now, s.id) }))
+/** Everyone still in college when this class arrives, in the year they will be in, and the potential recruits picked so far. */
+function rosterNextYear(store, now, view) {
+  const { scenario, lineup, grad, gone } = now;
+  const roster = scenario.squad.filter((s) => !gone.includes(s.year)).map((s) => ({ ...s, points: earned(now, s.id) }))
     .sort((a, b) => b.recruit - a.recruit || b.points - a.points);
   const added = roster.filter((s) => s.recruit).length;
-  return html`<section><h2>Potential roster for next year</h2>
+  return html`<section><h2>Potential roster for ${seasonName(grad)}</h2>
     <p class="lead">${count(roster.length - added, 'returning swimmer')}${added > 0 && ` and ${count(added, 'potential recruit')}`}. Points are from individual events in the lineup below.</p>
     <table class="roster"><thead><tr><th>Swimmer</th><th>Year</th><th class="n">Points</th></tr></thead><tbody>
       ${roster.map((s, i) => html`<tr class="${rest(view, 'roster', i >= added + TOP)}"><td>${nameOf(s)}<small>${listed(eventsOf(lineup, s.id)) || 'No individual events'}</small></td>
-        <td>${s.recruit ? `Class of ${s.year}` : NEXT_YEAR[s.year]}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}</tbody></table>
+        <td>${s.recruit ? `Class of ${s.year}` : COLLEGE_YEARS[gradOf(store, s.year) - grad - 1]}</td><td class="n"><b>${points(s.points)}</b></td></tr>`)}</tbody></table>
     ${roster.length > added + TOP && showAll(view, 'roster', `Show all ${roster.length} swimmers`)}</section>`;
 }
 
@@ -159,7 +188,7 @@ function lineupSection(now, view) {
     <h2 class="relays">Relays</h2><div class="events">${scenario.relays.map((event) => relayBlock(now, event, view))}</div></section>`;
 }
 
-/** Changing the meet, the seniors or the recruits can leave saved entries with nowhere to go. */
+/** Changing the meet, the graduates or the recruits can leave saved entries with nowhere to go. */
 function leftOut(saved, lineup) {
   const entries = ({ events, relays }) => [events, relays].flatMap((group) => Object.values(group).flat()).filter(Boolean).length;
   const missing = entries(saved) - entries(lineup);
@@ -168,7 +197,7 @@ function leftOut(saved, lineup) {
 
 /** On a phone each event is one line until it is opened. On a computer they are all open. */
 const lineupBlock = (view, event, summary, body) => html`<div class="event ${view.event === event ? 'open' : ''}"><h3>${eventName(event)}</h3>
-  <button class="fold" id="fold-${event}" data-do="fold" data-event="${event}" aria-expanded="${view.event === event}"><b>${eventName(event)}</b> <span>${summary}</span></button>${body}</div>`;
+  <button class="fold" id="fold-${event}" data-do="fold" data-event="${event}" aria-expanded="${String(view.event === event)}"><b>${eventName(event)}</b> <span>${summary}</span></button>${body}</div>`;
 
 const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">potential recruit</b>`}`;
 

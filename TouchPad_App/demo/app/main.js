@@ -3,8 +3,8 @@ import { loadStore, lineOf } from './data.js';
 import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
 import { readQuestion } from './reader.js';
-import { followCoach, readPlan, rosterSize } from './planner.js';
-import { coachTeam, remember, rereadPlans, shortlist, toggleStar } from './saved.js';
+import { followCoach, readPlan, starPlanned, toggleStar } from './planner.js';
+import { coachTeam, remember, rereadSaved, shortlist } from './saved.js';
 import { desk, listenForPlans } from './whatif-events.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
 import { coachPage } from './pages/coach.js';
@@ -115,9 +115,10 @@ function route() {
   }
   if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
   if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
-  if (kind === 'coach' || (kind === 'whatif' && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
-  if (kind === 'whatif') return { title: 'What if', nav: 'whatif', body: () => whatifPage(store, readPlan(store), desk) };
-  if (kind === 'shortlist') return { title: 'Shortlist', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
+  const builder = kind === 'roster' || kind === 'whatif'; // its name until December 2026, so old links still work
+  if (kind === 'coach' || (builder && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
+  if (builder) return { title: 'Roster builder', nav: 'roster', body: () => whatifPage(store, readPlan(store), desk) };
+  if (kind === 'shortlist') return { title: 'Potential recruits', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
   if (['swimmer', 'team', 'meet', 'event', 'compare'].includes(kind)) return { title: 'Not found', body: () => missingPage(kind) };
   return { title: 'Touchpad', nav: 'search', search: true, body: () => resultsPage(store, ask) };
 }
@@ -132,12 +133,13 @@ function show() {
   }
   const at = route();
   const focused = document.activeElement?.id;
+  const menuTop = page.querySelector('.chosen')?.scrollTop ?? 0; // a long side menu stays where it was
   page.innerHTML = at.search ? at.body() : html`<div class="band page">${at.body()}</div>`;
+  page.querySelector('.chosen')?.scrollTo(0, menuTop);
   $('ideas').innerHTML = askPanel(ask);
   document.body.dataset.page = at.search ? 'search' : 'inner';
   $('starred').textContent = shortlist.size || '';
-  $('whatif-link').hidden = !coachTeam;
-  $('rostered').textContent = (coachTeam && rosterSize(store)) || '';
+  $('roster-link').hidden = !coachTeam;
   $('coach-link').textContent = coachTeam ? store.college.teamById.get(coachTeam).coach : 'Pick a coach';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
@@ -169,7 +171,8 @@ function onClick(event) {
   } else if (star) {
     toggleStar(Number(star));
     show();
-    document.querySelector(`[data-star="${star}"]`)?.focus({ preventScroll: true });
+    (document.querySelector(`[data-star="${star}"]`) ?? page).focus({ preventScroll: true });
+    $('news').textContent = `${fullName(store.swimmerById.get(Number(star)))} ${shortlist.has(Number(star)) ? 'added to' : 'removed from'} potential recruits`;
   } else if (more) { ask.shown = Number(more); show(); } else if (set) {
     view[set] = set === 'swim' ? Number(value) : value;
     if (set === 'event') delete view.swim;
@@ -221,6 +224,7 @@ async function load() {
       <p class="actions"><button class="button" id="reload">Load it again</button></p></section>`;
     return;
   }
+  starPlanned(store);
   followCoach(store);
   if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
   else {
@@ -242,9 +246,9 @@ page.addEventListener('change', onChange);
 listenForPlans(page, () => store, show);
 addEventListener('hashchange', () => { if (store) show(); });
 addEventListener('storage', ({ key }) => {
-  if (key !== 'touchpad-plans') return;
-  rereadPlans();
-  if (store && location.hash === '#whatif') show();
+  if (key !== 'touchpad-plans' && key !== 'touchpad-lists') return;
+  rereadSaved();
+  if (store) show();
 });
 
 const hot = globalThis.claude?.hot;
