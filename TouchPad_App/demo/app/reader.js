@@ -3,21 +3,21 @@
 import { EMPTY } from './filters.js';
 import { readCourse, readEvents, readMile, readRelays, settleRelays, useCurrentEvent } from './reader/events.js';
 import { readDrops, readFinishAndScoring, readLateTimes, readPortions, readTimes } from './reader/races.js';
-import { correct, spokenTimes } from './reader/spelling.js';
+import { correct, spelledOut, spokenTimes } from './reader/spelling.js';
 import {
   readClassAndGender, readExclusions, readGrades, readHeightAndNeeds, readNames, readPlaces, readTeam,
 } from './reader/swimmer.js';
 import { matchEvents } from './reader/wants.js';
-import { FILLER } from './reader/words.js';
+import { FILLER, NUMBER_WORDS } from './reader/words.js';
 
-const REFINE = /^\s*(?:only|just|now|and|also|but|what about|how about|same|narrow|limit|make (?:it|that)|of (?:those|these|them)|which of|who of|actually|then|(?:sort|rank|order)(?:ed)? (?:them )?by)\b/i;
+const REFINE = /^\s*(?:only|just|now|and|also|but|what about|how about|same|narrow|limit|make (?:it|that)|of (?:those|these|them)|which (?:of|ones)|(?:do |are |can |have )?any of (?:those|these|them)|who of|actually|then|(?:sort|rank|order)(?:ed)? (?:them )?by)\b/i;
 
 /**
  * One question as it is being read. Each step takes the words it understands out of `left`, so the order
  * of the steps matters: a word goes to the first step that knows it.
  */
 function start(question, store, previous) {
-  const { text: original, corrected } = correct(spokenTimes(question.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')), store);
+  const { text: original, corrected } = correct(spokenTimes(spelledOut(question.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-'))), store);
   const refined = Boolean(previous) && REFINE.test(original);
   const q = {
     store, original, corrected, refined, left: original.toLowerCase(), filters: structuredClone(EMPTY), unread: [],
@@ -79,7 +79,8 @@ function readSortBy(q) {
 function readOrder(q) {
   const { filters: f, take } = q;
   take(/\b(?:top|first|best|fastest|give me|show(?: me)?)\s+(\d{1,2})\b/g, (_, n) => { f.limit = +n; });
-  take(/\b(?:highest|best) recruit(?:ing)? scores?\b|\b(?:overall|best overall|all-around)\b/g, () => { f.sort = 'score'; });
+  take(/\btop (two|three|four|five|six|ten|twenty)\b(?! (?:events?|\d))|\b(?:(?:best|fastest) (?=\w+ (?!events?|stroke))|(?=\w+ (?:best|fastest)\b(?! events?)))(two|three|four|five|six|ten|twenty)\b/g, (_, a, b) => { f.limit = NUMBER_WORDS[a ?? b]; });
+  take(/\bstrongest\b(?! (?:events?|strokes?))|\b(?:highest|best) recruit(?:ing)? scores?\b|\b(?:highest|best|top)[- ]rated\b|\b(?:overall|best overall|all-around)\b/g, () => { f.sort = 'score'; });
   take(/\b(?:highest|best) gpas?\b|\bsmartest\b/g, () => { f.sort = 'gpa'; });
   f.sort = q.sortBy ?? f.sort;
 }
