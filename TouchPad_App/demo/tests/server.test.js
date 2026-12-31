@@ -1,6 +1,6 @@
 // The site's server: data files, Claude reading and its limits. The database tests need PostgreSQL:
 // TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/an_empty_database npm test
-// They replace everything in that database's `touchpad` schema.
+// They replace everything in that database's `touchpad` and `accounts` schemas.
 
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,7 @@ import { limitReached, PER_DAY, PER_MINUTE } from '../server/limits.js';
 import { readWithClaude } from '../server/reader.js';
 import { readDatabase } from '../server/sample_files.js';
 import { loadDatabase } from '../scripts/load_database.js';
+import { accountTests } from './accounts.js';
 import { store } from './helpers.js';
 
 const file = (name) => readFileSync(new URL(`../data/${name}`, import.meta.url));
@@ -143,4 +144,6 @@ test('database', { skip: !address && 'set TEST_DATABASE_URL to run these' }, asy
     const results = await Promise.all(['3.3.3.3', '4.4.4.4', '5.5.5.5'].map((ip) => limitReached(ip, 'key')));
     assert.deepEqual(results.sort(), ['day', 'day', null]);
   });
+
+  await t.test('coach accounts', (accounts) => accountTests(accounts, address));
 });

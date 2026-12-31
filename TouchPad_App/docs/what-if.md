@@ -117,5 +117,6 @@ name or the same questions as the main search, read by the built-in rules only; 
 On a phone (760px and narrower) the standings are one table with both scores on each team's row, each lineup event is
 one line that opens one at a time, and the roster and "Who moves" start with their top five rows. Computers show it all.
 
-The menu choice and each plan (meet, graduates, recruits, pins, lineup) stay in this browser. The Roster builder link
+The menu choice and each plan (meet, graduates, recruits, pins, lineup) stay in this browser. For a coach signed in to an
+account, their team, list and plans come from the account instead (see `../demo/README.md`). The Roster builder link
 shows only once a coach is picked.

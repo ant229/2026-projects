@@ -201,6 +201,17 @@ summary { cursor: pointer; }
 .choices b { color: var(--link); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 .choices span { color: var(--soft); margin-left: 8px; }
 .choices button:hover b { text-decoration-thickness: 2px; }
+.account { display: grid; gap: 6px; max-width: 420px; margin-top: 24px; }
+.account input:not([type="checkbox"]) { min-height: 48px; padding: 8px 12px; border: 1px solid var(--soft); border-radius: 0; background: var(--bg); }
+.account input + label:not(.check) { margin-top: 10px; }
+.account input[readonly]:not([type="checkbox"]) { background: var(--panel); }
+.account .note { margin: 0; }
+.account .button { justify-content: center; margin-top: 10px; }
+.problem:empty { display: none; }
+.problem { font-weight: 600; margin-top: 12px; }
+.account .problem { margin: 0; }
+.unsaved { margin: 0; padding: 12px max(var(--gutter), calc((100vw - 1240px) / 2)); background: var(--panel); }
+[aria-disabled="true"] { opacity: .5; cursor: default; }
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .filters .check { align-self: end; color: var(--ink); font-size: 16px; }
 .check input { flex: none; margin: 0; }

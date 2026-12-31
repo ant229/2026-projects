@@ -17,7 +17,7 @@ npm start        # then open http://localhost:8123
 ```
 
 `npm test` needs the build first. To include the database tests, set `TEST_DATABASE_URL` to an empty
-PostgreSQL database. They replace its `touchpad` schema.
+PostgreSQL database. They replace its `touchpad` and `accounts` schemas.
 
 ## Put it online
 
@@ -51,12 +51,12 @@ one email can stand for many failures. If Vercel itself is down, nothing is sent
 
 Things to know:
 
-- **Anyone with the address can use the site.** There is no sign-in yet. Claude reads at most 10
+- **Anyone with the address can use the site.** Signing in only adds a saved list and plans (see Coach accounts). Claude reads at most 10
   questions a minute for one visitor and 200 a day in total (`server/limits.js`). Without the
   database those limits are rough, so also set a monthly spend limit in the Claude Console.
 - **Free Supabase projects pause when idle.** The site then uses its bundled copy of the same sample data.
 - **Edits made in Supabase show on the site within about two minutes.** They last until the sample
-  data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
+  data or `db/schema.sql` changes, when the next deployment replaces the sample data. Accounts stay. The loader refuses
   to replace data whose `source` in `touchpad.dataset` is not `sample`.
 - **`privacy.html` describes what the site does with data.** Update it in the same change as anything that
   stores or sends something new, such as accounts. Claude Opus 5.6 requires Anthropic to keep questions for 30 days.
@@ -76,9 +76,31 @@ Things to know:
 ## Roster builder
 
 A coach picks themselves from a menu, saves recruits, switches between high school seniors and juniors, and sees the change in points, places and lineup
-at a meet from last season. The menu stands in for sign-in and protects nothing: in the real product a
-coach's account opens this, checked on the server, and swimmers never see it.
+at a meet from last season. The menu is for the demo and protects nothing. A coach with an account
+skips it, because signing in opens their own team.
 `../docs/what-if.md` has the rules, the data and the choices behind it.
+
+## Coach accounts
+
+They need the database, and appear by themselves once it is connected. There is no public sign-up. The owner invites
+each coach in Supabase's SQL editor, with the team's name exactly as the site shows it:
+
+```sql
+select accounts.invite('coach@school.edu', 'Dana Reyes', 'Hallam Valley University');
+```
+
+It answers with the end of a link, `/#join-...`. Put the site's address in front and email it to that coach only, because
+whoever opens it first sets the password. It works once, for 7 days. Run the same line again when a coach forgets their
+password. To delete a coach and everything they saved: `delete from accounts.coaches where email = 'coach@school.edu';`
+
+- **The server decides who is asking.** The cookie holds a random code, and the team and list come from the account it
+  belongs to. An id sent by the page can only make a request fail.
+- **Each change is sent by itself,** such as "add swimmer 12". It waits in the browser until the server confirms it, so
+  a lost connection or an ended session loses nothing, and sending it twice does no harm. When two devices change
+  the same plan, the later one wins.
+- **Accounts live in their own `accounts` schema** (`db/accounts.sql`), which no deployment ever replaces. The code
+  behind them is `server/accounts.js`. Its `checkPassword()` is the part a SwimCloud sign-in would replace.
+- **The sample swimmers stay public.** Sign-in protects what a coach saves, not the data, which every visitor downloads.
 
 ## Where things are
 
@@ -95,9 +117,10 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `app/pages/` | The pages |
 | `privacy.html` | The privacy policy and contact address |
 | `app/report.js`, `server/alerts.js` | Error reports from browsers, and the alert emails |
-| `api/` | The site's four addresses: data files, Claude reading, error reports, and status |
-| `server/` | Database connection, limits and the Claude request behind them |
-| `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
+| `app/account.js`, `app/account-events.js` | Signing in, and sending a coach's changes to their account |
+| `api/` | The site's addresses: data files, Claude reading, accounts, error reports and status |
+| `server/` | Database connection, accounts, limits and the Claude request behind them |
+| `db/` | The Supabase tables, for the sample data and for accounts, and Supabase's public certificate, used to check the connection |
 | `scripts/` | Build, database loading, and a local server |
 
 ## What differs from the main app

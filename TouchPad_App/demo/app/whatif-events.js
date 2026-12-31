@@ -78,6 +78,7 @@ export function listenForPlans(page, getStore, show) {
     $('found-recruits').innerHTML = foundRecruits(getStore(), readPlan(getStore()), desk.typed);
   });
   page.addEventListener('submit', (submitted) => {
+    if (submitted.target.id !== 'add-recruit') return;
     submitted.preventDefault();
     const [first] = named(getStore(), readPlan(getStore()), desk.typed);
     if (first) add(first.id); else focusOn('recruit-name');

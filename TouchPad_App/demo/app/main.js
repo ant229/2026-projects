@@ -1,17 +1,21 @@
+import { access, findAccount, watchAccount } from './account.js';
+import { listenForAccounts, openInvitation, takeInvitation } from './account-events.js';
 import { artifactReader, askClaude, ReaderProblem, serverReader } from './claude.js';
 import { loadStore, lineOf } from './data.js';
 import { chips, clean } from './filters.js';
 import { eventName, fullName, html } from './format.js';
 import { readQuestion } from './reader.js';
-import { followCoach, readPlan, starPlanned, toggleStar } from './planner.js';
-import { coachTeam, remember, rereadSaved, shortlist } from './saved.js';
+import { coachName, followCoach, readPlan, starPlanned, toggleStar } from './planner.js';
+import { account, coachTeam, keptAccount, remember, rereadSaved, shortlist } from './saved.js';
 import { desk, listenForPlans } from './whatif-events.js';
 import { browsePage, drawGrades, eventPage, meetPage, teamPage } from './pages/browse.js';
-import { coachPage } from './pages/coach.js';
+import { coachPage, joinPage, unsavedLine } from './pages/coach.js';
 import { comparePage, drawVersus, programPage, shortlistPage, shortlistText } from './pages/program.js';
 import { askPanel, EXAMPLES, missingPage, resultsPage } from './pages/search.js';
 import { drawProgress, swimmerPage } from './pages/swimmer.js';
 import { whatifPage } from './pages/whatif.js';
+
+takeInvitation(); // first, so the code in the address is gone before anything else can keep it
 
 const $ = (id) => document.getElementById(id);
 const page = $('page');
@@ -116,7 +120,8 @@ function route() {
   if (kind === 'browse') return { title: 'Browse', nav: 'browse', body: () => browsePage(store, view) };
   if (kind === 'program') return { title: 'My program', nav: 'program', body: () => programPage(store, view) };
   const builder = kind === 'roster' || kind === 'whatif'; // its name until December 2026, so old links still work
-  if (kind === 'coach' || (builder && !coachTeam)) return { title: 'Pick a coach', body: () => coachPage(store, coachTeam) };
+  if (kind === 'coach' || (builder && !coachTeam)) return { title: 'Coaches', body: () => coachPage(store, access) };
+  if (kind === 'join') return { title: 'Set your password', body: () => joinPage(store, access.invitation) };
   if (builder) return { title: 'Roster builder', nav: 'roster', body: () => whatifPage(store, readPlan(store), desk) };
   if (kind === 'shortlist') return { title: 'Potential recruits', nav: 'shortlist', body: () => shortlistPage(store, [...shortlist], view) };
   if (['swimmer', 'team', 'meet', 'event', 'compare'].includes(kind)) return { title: 'Not found', body: () => missingPage(kind) };
@@ -140,7 +145,8 @@ function show() {
   document.body.dataset.page = at.search ? 'search' : 'inner';
   $('starred').textContent = shortlist.size || '';
   $('roster-link').hidden = !coachTeam;
-  $('coach-link').textContent = coachTeam ? store.college.teamById.get(coachTeam).coach : 'Pick a coach';
+  $('coach-link').textContent = coachTeam ? coachName(store) : access.available ? 'Sign in' : 'Pick a coach';
+  showUnsaved();
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${at.nav}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -152,6 +158,18 @@ function show() {
     page.focus({ preventScroll: true });
   } else if (focused && focused !== 'page') $(focused)?.focus({ preventScroll: true });
   current = hash;
+}
+
+function showUnsaved() {
+  const line = unsavedLine(access);
+  $('unsaved').hidden = !line;
+  if ($('unsaved').innerHTML !== line) $('unsaved').innerHTML = line; // rewriting it would read it aloud again
+}
+
+/** Someone signed in or out, so every page now belongs to someone else. */
+function showCoach() {
+  followCoach(store);
+  show();
 }
 
 // ---------- clicks and choices ----------
@@ -228,6 +246,7 @@ async function load() {
   }
   starPlanned(store);
   followCoach(store);
+  findAccount(store, showCoach); // the page does not wait for it
   if (kept?.filters) Object.assign(ask, kept, { filters: clean(kept.filters, store), reading: false });
   else {
     const first = readQuestion(ask.question, store);
@@ -235,6 +254,7 @@ async function load() {
   }
   box.value ||= kept?.typed ?? ask.question; // keep anything typed while the data was loading
   show();
+  openInvitation(show);
   if (waiting) { ask.filters = null; askQuestion(waiting); waiting = null; }
 }
 
@@ -246,8 +266,16 @@ box.addEventListener('keydown', (event) => {
 document.addEventListener('click', onClick);
 page.addEventListener('change', onChange);
 listenForPlans(page, () => store, show);
+listenForAccounts(page, () => store, showCoach);
+watchAccount(showUnsaved);
 addEventListener('hashchange', () => { if (store) show(); });
 addEventListener('storage', ({ key }) => {
+  if (key === 'touchpad-account') {
+    // Another tab signed in or out. Starting again is the surest way to show nobody else's list.
+    if (keptAccount()?.coach.id !== account?.coach.id) location.reload();
+    else if (store) { rereadSaved(); show(); }
+    return;
+  }
   if (key !== 'touchpad-plans' && key !== 'touchpad-lists') return;
   rereadSaved();
   if (store) show();

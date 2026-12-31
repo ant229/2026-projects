@@ -2,7 +2,7 @@
 
 import { useTeam } from './data.js';
 import { seniorClass } from './format.js';
-import { coachTeam, forgetRecruit, plans, saveCoach, savePlan, setStar, shortlist } from './saved.js';
+import { account, coachTeam, forgetRecruit, plans, saveCoach, savePlan, setStar, shortlist } from './saved.js';
 import {
   automaticLineup, cleanLineup, goneBy, makeScenario, meetsFor, scoreMeet, suggestions, withRecruits,
 } from './whatif.js';
@@ -17,6 +17,9 @@ export function followCoach(store, teamId = coachTeam) {
   if (known !== coachTeam) saveCoach(known);
   useTeam(store, known || store.college.teams[0].id);
 }
+
+/** The signed-in coach, or the invented one picked from the demo menu. */
+export const coachName = (store) => account?.coach.name ?? store.college.teamById.get(coachTeam).coach;
 
 /** Recruits who have promised to swim elsewhere are not worth planning around. */
 export const canRecruit = (store, s) => !s.commit || s.commit === store.college.teamById.get(coachTeam).name;

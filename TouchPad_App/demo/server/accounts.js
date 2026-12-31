@@ -127,14 +127,15 @@ function checkChanges({ recruits = {}, plans = {} }) {
 }
 
 /**
- * Saves only what changed: { recruits: { swimmerId: true or false }, plans: { name: plan } }.
+ * Saves only what changed: { coach: their id, recruits: { swimmerId: true or false }, plans: { name: plan } }.
  * Saying the same thing twice does no harm, so the page can send it again when it did not hear back.
  */
 export async function saveChanges(session, changes) {
   const { added, removed, plans } = checkChanges(changes);
   await inDatabase(async (client) => {
-    const coach = session && await signedIn(client, session);
-    if (!coach) throw new Refusal(401, 'You are signed out.');
+    const coach = session ? await signedIn(client, session) : null;
+    // Another tab can have signed in as someone else since this page opened.
+    if (!coach || coach.id !== changes.coach) throw new Refusal(401, 'You are signed out.');
     await client.query('SELECT 1 FROM accounts.coaches WHERE id = $1 FOR UPDATE', [coach.id]); // one save at a time, so the limit holds
     await client.query('DELETE FROM accounts.recruits WHERE coach_id = $1 AND swimmer_id = ANY($2)', [coach.id, removed]);
     await client.query('INSERT INTO accounts.recruits (coach_id, swimmer_id) SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING', [coach.id, added]);
