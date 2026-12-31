@@ -6,6 +6,7 @@ import {
 import { clean, search } from '../app/filters.js';
 import { readQuestion } from '../app/reader.js';
 import { coachTeam, plans } from '../app/saved.js';
+import { whatifPage } from '../app/pages/whatif.js';
 import { foundRecruits } from '../app/pages/add-recruit.js';
 import { store } from './helpers.js';
 
@@ -164,4 +165,13 @@ test('What if finds swimmers by the same filters as the main search', () => {
   assert.match(names('men under 48 in the 100 free'), /for the women’s team/);
   assert.match(names('zzzz'), /Nobody by that name/);
   assert.match(names('<b>x</b>'), /Nobody by that name/);
+});
+
+test('opening one event or the whole roster on a phone changes only that part', () => {
+  const page = (view) => String(whatifPage(store, now(), { typed: '', open: new Set(), long: new Set(), event: '', ...view }));
+  const opened = (text) => text.match(/aria-expanded="true"/g)?.length ?? 0;
+  assert.equal(opened(page({})), 0);
+  assert.equal(opened(page({ event: '200-free-Y' })), 1);
+  assert.match(page({}), /data-name="roster"/);
+  assert.doesNotMatch(page({ long: new Set(['roster']) }), /data-name="roster"/);
 });
