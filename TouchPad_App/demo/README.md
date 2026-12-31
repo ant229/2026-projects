@@ -42,6 +42,10 @@ Things to know:
 - **Anyone with the address can use the site.** There is no sign-in yet. Claude reads at most 10
   questions a minute for one visitor and 200 a day in total (`server/limits.js`). Without the
   database those limits are rough, so also set a monthly spend limit in the Claude Console.
+- **A question Claude has read before costs nothing.** Its answer is kept for up to 30 days in Vercel's
+  Runtime Cache, which is free and needs no setup (`server/answers.js`). The question itself is not kept,
+  but the answer can hold a name from it and any words Claude could not use. Saved answers do not count
+  toward the limits. A change to the model or the instructions starts fresh.
 - **Free Supabase projects pause when idle.** The site then uses its bundled copy of the same sample data.
 - **Edits made in Supabase show on the site within about two minutes.** They last until the sample
   data or `db/schema.sql` changes, when the next deployment replaces everything. The loader refuses
@@ -59,6 +63,13 @@ Things to know:
    Claude, the rules' answer is used.
 3. `clean()` in `app/filters.js` drops anything that is not a real filter, and `search()` finds the swimmers.
 4. The page shows the filters it used, who read the question, and anything it could not use.
+
+### Trying a cheaper Claude model
+
+`npm run compare` asks four Claude setups the same 37 hard questions twice each, and prints how many each
+one read correctly, what it cost and how long it took. It needs a Claude key and spends about $2 of it.
+To switch, change `MODEL` in `server/reader.js`. The number of swimmers makes no difference to the choice,
+because Claude never sees them. The questions are in `scripts/compare_questions.js`.
 
 ## What if
 
@@ -83,7 +94,7 @@ coach's account opens this, checked on the server, and swimmers never see it.
 | `api/` | The site's three addresses: data files, Claude reading, and status |
 | `server/` | Database connection, limits and the Claude request behind them |
 | `db/` | The Supabase tables, and Supabase's public certificate, used to check the connection |
-| `scripts/` | Build, database loading, and a local server |
+| `scripts/` | Build, database loading, a local server, and the Claude model comparison |
 | `tests/` | `questions.test.js` makes up thousands of questions with known answers, and `answers.test.js` checks the search against a separate calculation |
 
 ## What differs from the main app

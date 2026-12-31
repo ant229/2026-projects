@@ -154,6 +154,36 @@ test('a slow Claude can be skipped, and its late answer changes nothing', () => 
   }, { prepare: (page) => claude(page, async (route) => { await late; await json(200, { filters: { gender: 'M' }, unread: [] })(route).catch(() => {}); }) });
 });
 
+test('the same question goes to Claude once, however often Search or Ask again is pressed', () => {
+  let sent = 0;
+  let working = true;
+  return visit(async (page) => {
+    const search = page.locator('#ask button[type=submit]');
+    const settled = async (count) => { await page.locator('.warn').waitFor(); assert.equal(sent, count); };
+    await page.locator('#question').fill(TOUGH);
+    await search.click({ clickCount: 3 });
+    await settled(1);
+    await search.click();
+    await settled(1);
+
+    working = false;
+    await ask(page, 'tough men in the 100 fly');
+    const again = page.locator('[data-retry]');
+    await again.waitFor();
+    assert.equal(sent, 2);
+    working = true;
+    await again.dblclick();
+    await settled(3);
+    assert.equal(await again.count(), 0);
+  }, {
+    prepare: (page) => claude(page, async (route) => {
+      sent += 1;
+      await new Promise((done) => { setTimeout(done, 300); }); // long enough for the extra clicks to land first
+      await (working ? json(200, { filters: { gender: 'F' }, unread: ['tough'] }) : json(502, { error: 'x' }))(route);
+    }),
+  });
+});
+
 test('a new question replaces one Claude is still reading, and moving away stays away', () => {
   const release = [];
   return visit(async (page) => {
