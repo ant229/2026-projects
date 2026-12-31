@@ -1,0 +1,72 @@
+name: Touchpad tests
+
+on:
+  pull_request:
+    paths: ['TouchPad_App/**', '.github/workflows/touchpad.yml']
+  push:
+    branches: [main]
+    paths: ['TouchPad_App/**', '.github/workflows/touchpad.yml']
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run pointless.
+concurrency:
+  group: touchpad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: TouchPad_App/demo
+    services:
+      postgres: &postgres
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: TouchPad_App/demo/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  version-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: TouchPad_App
+    services:
+      postgres: *postgres
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: TouchPad_App/web/package-lock.json
+      - uses: astral-sh/setup-uv@v9.0.0
+      - run: cp .env.example .env
+      - run: db/setup.sh
+      - run: uv run --env-file ../.env pytest
+        working-directory: TouchPad_App/backend
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: TouchPad_App/web
