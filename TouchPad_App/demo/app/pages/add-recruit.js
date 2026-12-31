@@ -3,16 +3,15 @@
 import { linesOf, scoreOf } from '../data.js';
 import { clean, isEmpty, search } from '../filters.js';
 import { clock, count, eventName, fullName, html, people } from '../format.js';
-import { available, bestRecruits } from '../planner.js';
+import { available, bestRecruits, starred } from '../planner.js';
 import { readQuestion } from '../reader.js';
-import { shortlist } from '../saved.js';
 import { listed, points } from './shared.js';
 
 const SHOWN = 6;
 
 export function addRecruit(store, now, view) {
-  const started = now.plan.recruits.length > 0;
-  return html`<section><h2>${started ? 'Add another potential recruit' : 'Add a potential recruit to see what changes'}</h2>
+  const started = starred(store, now.gender).length > 0;
+  return html`<section><h2>${started ? 'Add another potential recruit' : 'Add a potential recruit'}</h2>
     <form id="add-recruit"><label class="sr" for="recruit-name">Swimmer’s name, or what you need</label>
       <input id="recruit-name" type="search" value="${view.typed ?? ''}" placeholder="A name, or “under 1:52 in the 200 free”" autocomplete="off" maxlength="300" enterkeyhint="done"><button class="button">Add</button></form>
     <div id="found-recruits">${foundRecruits(store, now, view.typed ?? '')}</div></section>`;
@@ -26,7 +25,7 @@ export function named(store, { gender, plan }, typed) {
 }
 
 const about = (s, detail) => `${s.grad}, ${s.state}, ${detail}`;
-const strongest = (store, s) => linesOf(store, s).filter((l) => l.event.endsWith('Y')).slice(0, 2).map((l) => `${eventName(l.event)} ${clock(l.best.time)}`).join(', ');
+export const strongest = (store, s) => linesOf(store, s).filter((l) => l.event.endsWith('Y')).slice(0, 2).map((l) => `${eventName(l.event)} ${clock(l.best.time)}`).join(', ');
 const choices = (rows) => html`<ul class="choices">${rows.map(([s, detail]) => html`<li><button data-do="add" data-id="${s.id}" aria-label="Add ${fullName(s)}"><b>${fullName(s)}</b> <span>${detail}</span></button></li>`)}</ul>`;
 
 export function foundRecruits(store, now, typed) {
@@ -49,7 +48,5 @@ function fitting(store, { gender, plan }, typed) {
 }
 
 function suggested(store, now) {
-  const starred = available(store, now.gender, now.plan).filter((s) => shortlist.has(s.id));
-  return html`<div class="two"><div><h3>Would score most</h3>${choices(bestRecruits(store, now, 5).map(({ recruit, points: n, best }) => [store.swimmerById.get(recruit.id), `${points(n)} points in ${listed(best.map((p) => p.event))}`]))}</div>
-    ${starred.length > 0 && html`<div><h3>From your shortlist</h3>${choices(starred.map((s) => [s, strongest(store, s)]))}</div>`}</div>`;
+  return html`<h3>Would score most</h3>${choices(bestRecruits(store, now, 5).map(({ recruit, points: n, best }) => [store.swimmerById.get(recruit.id), `${points(n)} points in ${listed(best.map((p) => p.event))}`]))}`;
 }

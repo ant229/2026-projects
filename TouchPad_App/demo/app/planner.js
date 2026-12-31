@@ -1,7 +1,7 @@
 // The coach's What if plan: checking what was saved, scoring it, and changing it.
 
 import { useTeam } from './data.js';
-import { coachTeam, plans, saveCoach, savePlan } from './saved.js';
+import { coachTeam, forgetRecruit, plans, saveCoach, savePlan, setStar, shortlist } from './saved.js';
 import {
   automaticLineup, cleanLineup, makeScenario, meetsFor, scoreMeet, suggestions, withRecruits,
 } from './whatif.js';
@@ -33,7 +33,8 @@ export function cleanPlan(store, gender, saved) {
   const fits = (s) => s?.g === gender && canRecruit(store, s);
   const recruits = [...new Set(Array.isArray(raw.recruits) ? raw.recruits : [])]
     .filter((id) => fits(store.swimmerById.get(id))).slice(0, LIMIT);
-  const pins = Object.fromEntries(Object.entries(lists(raw.pins)).filter(([id]) => recruits.includes(Number(id)))
+  // Kept for swimmers who are switched off, so their events are the same when they come back.
+  const pins = Object.fromEntries(Object.entries(lists(raw.pins)).filter(([id]) => fits(store.swimmerById.get(Number(id))))
     .map(([id, events]) => [id, [...new Set(events)].filter((e) => store.lines.get(Number(id))?.has(e)).slice(0, meet.rules.individual)]));
   const lineup = isObject(raw.lineup) ? { events: lists(raw.lineup.events), relays: lists(raw.lineup.relays) } : null;
   return { meet: meet.id, seniors: raw.seniors === true, recruits, pins, manual: raw.manual === true && lineup !== null, lineup, madeFor: raw.madeFor };
@@ -55,6 +56,8 @@ function baseline(store, gender, { meet, seniors }) {
   return store.cache.get(key);
 }
 
+const activePins = ({ pins, recruits }) => Object.fromEntries(recruits.filter((id) => pins[id]).map((id) => [id, pins[id]]));
+
 let last = {};
 /** Everything the page shows. One change reads it several times, so the last answer is kept. */
 export function readPlan(store) {
@@ -68,7 +71,7 @@ export function readPlan(store) {
 function scorePlan(store, gender, plan) {
   const before = baseline(store, gender, plan);
   const scenario = withRecruits(before.scenario, store, plan.recruits);
-  const lineup = plan.manual ? cleanLineup(scenario, plan.lineup) : automaticLineup(scenario, plan.pins);
+  const lineup = plan.manual ? cleanLineup(scenario, plan.lineup) : automaticLineup(scenario, activePins(plan));
   return {
     team: store.college.teamById.get(coachTeam), gender, plan, meets: meetsFor(store, coachTeam),
     meet: store.college.meetById.get(plan.meet), before, scenario, lineup, after: scoreMeet(scenario, lineup),
@@ -118,7 +121,7 @@ const CHANGES = {
   automatic: () => ({ manual: false }),
   // Manual work waits here while the lineup is automatic.
   manual: ({ plan, lineup }) => ({ manual: true, lineup: plan.lineup ?? lineup }),
-  restart: ({ plan, scenario }) => ({ lineup: automaticLineup(scenario, plan.pins) }),
+  restart: ({ plan, scenario }) => ({ lineup: automaticLineup(scenario, activePins(plan)) }),
   entry: (now, { event, id }) => toggleEntry(now, event, id),
   leg: ({ lineup }, { event, leg, value }) => ({
     lineup: { ...lineup, relays: { ...lineup.relays, [event]: lineup.relays[event].with(leg, Number(value) || null) } },
@@ -128,21 +131,29 @@ const CHANGES = {
 export function changePlan(store, name, choice) {
   const now = readPlan(store);
   const changes = CHANGES[name](now, choice);
+  if (name === 'add') setStar(choice.id, true);
   if (changes.lineup) changes.madeFor = now.plan.lineup && name === 'manual' ? now.plan.madeFor : now.plan.meet;
   savePlan(coachTeam, now.gender, { ...now.plan, ...changes });
 }
 export const chooseGender = (store, gender) => savePlan(coachTeam, gender, planOf(store, gender));
 
-// ---------- the potential roster, from any page ----------
+// ---------- the potential recruits, from any page ----------
 
-export const onRoster = (store, s) => planOf(store, s.g).recruits.includes(s.id);
-export const isFull = (store, s) => planOf(store, s.g).recruits.length >= LIMIT;
-export const rosterSize = (store) => ['F', 'M'].reduce((sum, g) => sum + planOf(store, g).recruits.length, 0);
+/** Everyone starred of this gender, in the order they were added. A plan switches some of them on. */
+export const starred = (store, gender) => [...shortlist].map((id) => store.swimmerById.get(id)).filter((s) => s?.g === gender);
 
-/** Put a swimmer on the plan for their gender, or take them off. */
-export function toggleRoster(store, id) {
-  const swimmer = store.swimmerById.get(id);
-  if (!onRoster(store, swimmer) && isFull(store, swimmer)) return;
-  chooseGender(store, swimmer.g);
-  changePlan(store, onRoster(store, swimmer) ? 'remove' : 'add', { id });
+export function toggleStar(id) {
+  const on = !shortlist.has(id);
+  setStar(id, on);
+  if (!on) forgetRecruit(id);
+}
+
+/** Plans saved before the star filled this list can hold swimmers who were never starred. */
+export function starPlanned(store) {
+  for (const team of Object.values(plans)) {
+    for (const gender of ['F', 'M']) {
+      const { recruits } = team?.[gender] ?? {};
+      for (const id of Array.isArray(recruits) ? recruits : []) if (store.swimmerById.has(id) && !shortlist.has(id)) setStar(id, true);
+    }
+  }
 }

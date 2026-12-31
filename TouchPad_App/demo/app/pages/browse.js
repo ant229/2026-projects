@@ -46,7 +46,7 @@ export function eventPage(store, event, gender, view) {
       <section><h2>Spread of best times</h2><p class="lead">${cuts ? `${all.filter((l) => l.best.time <= cuts[2]).length} of ${all.length} would score at our conference meet (${clock(cuts[2])} or faster).` : 'Number of swimmers in each range.'}</p>
         ${all.length ? histogram(all.map((l) => l.best.time), clock) : ''}</section>
     </div>
-    <section><h2>Rankings</h2>${rows.length ? html`<div class="scroll"><table class="ranks"><thead><tr><th class="n">Rank</th><th>Swimmer</th><th class="n">Class</th><th>State</th><th class="n">Time</th><th class="n">Drop this season</th><th>Our conference</th><th>Meet</th><th><span class="sr">Shortlist</span></th></tr></thead><tbody>
+    <section><h2>Rankings</h2>${rows.length ? html`<div class="scroll"><table class="ranks"><thead><tr><th class="n">Rank</th><th>Swimmer</th><th class="n">Class</th><th>State</th><th class="n">Time</th><th class="n">Drop this season</th><th>Our conference</th><th>Meet</th><th><span class="sr">Potential recruits</span></th></tr></thead><tbody>
       ${shown.map((line) => {
         const s = line.best.swimmer;
         const final = finalFor(store, event, gender, line.best.time);

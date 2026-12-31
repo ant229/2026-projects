@@ -93,9 +93,11 @@ The page calls them potential recruits. Everyone picked is listed in a side menu
 in view on a computer and sits under the standings on a phone. Next year's roster lists returning swimmers a year
 older, never seniors, with the potential recruits first. The standings before and after are side by side.
 
-Search results and swimmer pages have an "Add to potential roster" button, shown only to a coach and not for
-swimmers committed elsewhere. It adds to the plan for that swimmer's gender. On What if, the add box takes a name or
-the same questions as the main search, read by the built-in rules only.
+The star, on every list and swimmer page, saves a swimmer to one potential recruits list for this browser. What if
+shows that list with a switch for each swimmer: only those switched on (up to 8) count in the lineup and points, and
+the ticked events are kept while a swimmer is off. Taking a star away also takes the swimmer out of every coach's plan.
+Swimmers committed elsewhere can be starred to compare, but their switch is disabled. The add box on What if takes a
+name or the same questions as the main search, read by the built-in rules only; adding there stars and switches on.
 
 On a phone (760px and narrower) the standings are one table with both scores on each team's row, each lineup event is
 one line that opens one at a time, and the roster and "Who moves" start with their top five rows. Computers show it all.

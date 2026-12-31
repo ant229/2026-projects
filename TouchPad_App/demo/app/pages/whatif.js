@@ -2,25 +2,27 @@ import {
   clock, count, day, eventName, fullName, html,
 } from '../format.js';
 import {
-  eventsOf, fixedEntries, LIMIT,
+  canRecruit, eventsOf, fixedEntries, LIMIT, starred,
 } from '../planner.js';
 import { placings, refusal, relayLegs, whatChanged } from '../whatif.js';
 import { GENDERS } from './browse.js';
-import { addRecruit } from './add-recruit.js';
-import { listed, options, ordinal, points } from './shared.js';
+import { addRecruit, strongest } from './add-recruit.js';
+import { listed, options, ordinal, points, star } from './shared.js';
 
 const signed = (n) => (Math.abs(n) < 0.05 ? '0' : `${n < 0 ? '−' : '+'}${points(Math.abs(n))}`);
 
 export function whatifPage(store, now, view) {
   const { plan, team } = now;
   const started = plan.recruits.length > 0;
+  const saved = starred(store, now.gender).length > 0;
+  const nowStandings = () => html`<section class="sides now">${standings(now, 'Now', now.before.score)}</section>`;
   return html`<header class="title"><div><h1>What if</h1><p>See what potential recruits would do for ${team.name}.</p></div></header>
     ${controls(now)}
-    ${started ? html`<div class="plan">${answer(now)}${chosen(store, now, view)}
-      <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">A plan holds up to ${LIMIT} potential recruits. Remove one to add another.</p>`}
-        ${rosterNextYear(now, view)}${lineupSection(now, view)}${movers(now, view)}
-        <p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p></div></div>`
-    : html`${addRecruit(store, now, view)}<section class="sides now">${standings(now, 'Now', now.before.score)}</section>
+    ${saved ? html`<div class="plan">${started ? answer(now) : nowStandings()}${chosen(store, now, view)}
+      <div class="tune">${plan.recruits.length < LIMIT ? addRecruit(store, now, view) : html`<p class="note">${FULL}</p>`}
+        ${rosterNextYear(now, view)}${lineupSection(now, view)}${(started || plan.manual) && movers(now, view)}
+        ${started && html`<p class="running"><b>${headline(now)}</b> <button data-do="answer">See standings</button></p>`}</div></div>`
+    : html`${addRecruit(store, now, view)}${nowStandings()}
       ${rosterNextYear(now, view)}${lineupSection(now, view)}${plan.manual && movers(now, view)}`}`;
 }
 
@@ -86,10 +88,19 @@ function bar(total, before, most, own) {
 // ---------- one recruit ----------
 
 const SHOWN = 4;
+const FULL = `Up to ${LIMIT} potential recruits can be on at once. Turn one off to use another.`;
 
-/** The side menu: everyone picked so far, with their events. */
+/** The side menu: everyone starred. Those switched on swim in the plan and show their events. */
 const chosen = (store, now, view) => html`<section class="chosen" aria-labelledby="chosen-title"><h2 id="chosen-title">Potential recruits</h2>
-  ${now.plan.recruits.map((id) => recruitBlock(store, now, id, view))}</section>`;
+  <p class="note">${now.plan.recruits.length >= LIMIT ? FULL : 'Turn a swimmer on to count them in the lineup and points.'}</p>
+  ${starred(store, now.gender).map((s) => (now.plan.recruits.includes(s.id) ? recruitBlock(store, now, s.id, view) : html`<article class="recruit">${recruitHead(store, now, s, false)}
+    <p class="note">${canRecruit(store, s) ? `${s.grad}, ${s.state}, ${strongest(store, s)}` : `Committed to ${s.commit}, so not available.`}</p></article>`))}</section>`;
+
+function recruitHead(store, { plan }, s, on) {
+  const closed = !on && (plan.recruits.length >= LIMIT || !canRecruit(store, s));
+  return html`<div class="head"><h3 id="recruit-${s.id}" tabindex="-1"><label class="check"><input type="checkbox" role="switch" class="switch" id="on-${s.id}" data-on data-id="${s.id}" ${on ? 'checked' : ''} ${closed ? 'disabled' : ''}> ${fullName(s)}</label></h3>
+    <a href="#swimmer-${s.id}" aria-label="${fullName(s)}, times and splits">Times</a>${star(s)}</div>`;
+}
 
 function recruitBlock(store, now, id, view) {
   const { plan, scenario, lineup, meet } = now;
@@ -99,8 +110,7 @@ function recruitBlock(store, now, id, view) {
   const all = placings(scenario, lineup, scenario.squad.find((s) => s.id === id));
   const rows = view.open.has(id) ? all : all.filter((p, i) => i < SHOWN || mine.includes(p.event));
   const blocked = blockedEvents(now, id, rows, mine);
-  return html`<article class="recruit"><div class="head"><h3 id="recruit-${id}" tabindex="-1"><a href="#swimmer-${id}">${fullName(swimmer)}</a></h3>
-      <button class="link" data-do="remove" data-id="${id}" aria-label="Remove ${fullName(swimmer)}">Remove</button></div>
+  return html`<article class="recruit">${recruitHead(store, now, swimmer, true)}
     <p>${points(earned(now, id))} points in ${count(mine.length, 'event')}${relays.length > 0 && html`, and swims the ${listed(relays)}`}</p>
     <table><thead><tr><th>Swims</th><th class="n">Time</th><th class="n">Place</th><th class="n">Points</th></tr></thead><tbody>
       ${rows.map((p) => html`<tr><td><label class="check"><input type="checkbox" id="pin-${id}-${p.event}" data-pin="${p.event}" data-id="${id}" ${mine.includes(p.event) ? 'checked' : ''} ${blocked.has(p.event) ? 'disabled' : ''}> ${eventName(p.event)}</label></td>
@@ -168,7 +178,7 @@ function leftOut(saved, lineup) {
 
 /** On a phone each event is one line until it is opened. On a computer they are all open. */
 const lineupBlock = (view, event, summary, body) => html`<div class="event ${view.event === event ? 'open' : ''}"><h3>${eventName(event)}</h3>
-  <button class="fold" id="fold-${event}" data-do="fold" data-event="${event}" aria-expanded="${view.event === event}"><b>${eventName(event)}</b> <span>${summary}</span></button>${body}</div>`;
+  <button class="fold" id="fold-${event}" data-do="fold" data-event="${event}" aria-expanded="${String(view.event === event)}"><b>${eventName(event)}</b> <span>${summary}</span></button>${body}</div>`;
 
 const nameOf = (swimmer) => html`${swimmer.name}${swimmer.recruit && html` <b class="new">potential recruit</b>`}`;
 

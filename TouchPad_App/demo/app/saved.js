@@ -1,4 +1,4 @@
-// The shortlist, recent questions, coach and What if plans, kept in this browser only.
+// The potential recruits (starred swimmers), recent questions, coach and What if plans, kept in this browser only.
 
 function load(key, empty) {
   try {
@@ -11,8 +11,8 @@ function save(key, value) {
 }
 
 export const shortlist = new Set(load('touchpad-shortlist', []));
-export function toggleStar(id) {
-  if (!shortlist.delete(id)) shortlist.add(id);
+export function setStar(id, on) {
+  if (on) shortlist.add(id); else shortlist.delete(id);
   save('touchpad-shortlist', [...shortlist]);
 }
 
@@ -34,9 +34,23 @@ export function saveCoach(teamId) {
 
 /** What if plans as they were saved: { teamId: { gender, F: plan, M: plan } }. Check them before use. */
 export const plans = load('touchpad-plans', {});
-/** Another tab saved a plan, so this tab must not write over it with an older one. */
-export const rereadPlans = () => { Object.assign(plans, load('touchpad-plans', {})); };
+/** Another tab saved something, so this tab must not write over it with an older copy. */
+export function rereadSaved() {
+  Object.assign(plans, load('touchpad-plans', {}));
+  shortlist.clear();
+  for (const id of load('touchpad-shortlist', [])) shortlist.add(id);
+}
 export function savePlan(teamId, gender, plan) {
   plans[teamId] = { ...plans[teamId], gender, [gender]: plan };
+  save('touchpad-plans', plans);
+}
+/** Take a swimmer out of every coach's plan. Saved plans can be damaged, so look before changing one. */
+export function forgetRecruit(id) {
+  for (const team of Object.values(plans)) {
+    for (const gender of ['F', 'M']) {
+      const plan = team?.[gender];
+      if (Array.isArray(plan?.recruits)) team[gender] = { ...plan, recruits: plan.recruits.filter((x) => x !== id), pins: { ...plan.pins, [id]: undefined } };
+    }
+  }
   save('touchpad-plans', plans);
 }
