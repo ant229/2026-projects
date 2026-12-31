@@ -12,16 +12,16 @@ export const STATE_NAMES = {
 export const REGIONS = [
   [/\bnorth ?east(?:ern)?\b/g, ['MA', 'NJ', 'PA']], [/\bmid[- ]?atlantic\b/g, ['VA', 'MD', 'PA', 'NJ']],
   [/\b(?:south ?east(?:ern)?|(?:the|down) south)\b/g, ['NC', 'GA', 'FL']], [/\bmid ?west(?:ern)?\b/g, ['OH', 'IL']],
-  [/\bwest coast\b/g, ['CA']],
+  [/\bwest coast\b/g, ['CA']], [/\bnew england\b/g, ['MA']], [/(?<!(?:north|south) )\bcarolina\b/g, ['NC', 'SC']], [/\beast coast\b/g, ['MA', 'NJ', 'PA', 'MD', 'VA', 'NC', 'GA', 'FL']],
 ];
-export const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+export const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, twenty: 20 };
 export const STROKE_WORDS = [
-  ['free', 'free(?:style)?(?:rs?)?|freestylers?'], ['back', 'back(?:stroke(?:rs?)?)?'], ['breast', 'breast(?:stroke(?:rs?)?)?'],
+  ['free', 'free(?:style)?(?:rs?)?|freestylers?'], ['back', 'back(?:stroke(?:rs?|s)?)?'], ['breast', 'breast(?:stroke(?:rs?|s)?)?'],
   ['fly', '(?:butter)?fly(?:ers?)?|butterfl(?:y|ies|iers?|yers?)'], ['im', "im(?:'?ers?)?|i\\.m\\.?|individual medley|medley"],
 ];
 export const GROUPS = [
   [/\bsprint(?:ers?|ing)?\b(?: free(?:style(?:rs?)?)?)?/g, ['50-free', '100-free']],
-  [/\bdistance(?: (?:free(?:style(?:rs?)?)?|swimmers?|kids?|people|events?))?\b/g, ['500-free', '1000-free', '1650-free']],
+  [/\b(?:long )?distance(?: (?:free(?:style(?:rs?)?)?|swimmers?|kids?|people|events?))?\b/g, ['500-free', '1000-free', '1650-free']],
   [/\bmid(?:dle)?[- ]distance(?: free(?:style(?:rs?)?)?)?\b/g, ['200-free', '500-free']],
 ];
 export const MAJORS = [
@@ -38,7 +38,7 @@ best good great strong top fast faster fastest quick quickest right now currentl
 swim swims swimming swam gone race races racing time times event events go goes going went run runs yards yard scy short course high school hs college coach
 team program interested study studying major majors majoring still only just let's lets out more most least about around already really very class grade
 their under over sorted sort order rank ranked ranking first anyone someone somebody everybody everyone who's whos personal record pr pb prs bests career
-make actually same narrow`.split(/\s+/));
+make actually same narrow country worth calling help planning plans options candidates tell pull up speed watch too gems hidden who've stud studs live lives specialist specialists flat shot`.split(/\s+/));
 
 const either = (strokes) => strokes.map(([, words]) => words).join('|');
 export const ANY_STROKE = either(STROKE_WORDS);

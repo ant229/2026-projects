@@ -1,15 +1,15 @@
 // Reads what a question says about the swimmer: names, class, gender, places, commitment, grades and height.
 
 import { fullName } from '../format.js';
-import { FILLER, MAJORS, REGIONS, STATE_NAMES } from './words.js';
+import { ANY_STROKE, FILLER, MAJORS, REGIONS, STATE_NAMES } from './words.js';
 
 /** Runs before every other step, or the words after a "not" would be read as their opposite. */
 export function readExclusions(q) {
   const { filters: f, take, unread } = q;
   take(/\b(?:not|isn't|aren't|never) uncommitted\b/g, () => { f.committed = true; });
-  take(/\b(?:un|(?:not|never|hasn't|haven't|isn't|aren't)(?: \w+ing| been| yet| already| verbally)* |non-?)committed(?: yet)?\b|\b(?:no|without an?) commitments?(?: yet)?\b|\bstill (?:available|on the market|open)\b|\bavailable\b/g, () => { f.committed = false; });
+  take(/\b(?:un|(?:not|never|hasn't|haven't|isn't|aren't)(?: \w+ing| been| yet| already| verbally)* |non-?)(?:committed|signed)(?: yet| anywhere)*\b|\b(?:no|without an?) commitments?(?: yet)?\b|\bstill (?:available|on the market|open)\b|\bavailable\b|\bopen(?= (?:recruits?|prospects?|swimmers?)\b)|\b(?:left|remaining)(?= in (?:the )?(?:class|20|\d+ )|\?|$)/g, () => { f.committed = false; });
   // Nothing else can be excluded, so the whole phrase is reported instead of guessed at.
-  take(/\b(?:not|no|non|never|nor|neither|except(?: for)?|excluding|exclude|without|besides|(?<!\bat )least|\w+n't|cannot|nobody|no one|none)\b(?:[^,.;?!]|\.(?=\d)|(?<=\bst)\.)*?(?=[,;?!]|(?<!\bst)\.(?!\d)|\s(?:but|who|with|whose)\b|$)/g, (whole) => { unread.push(whole.replace(/\0+/g, '…').trim()); });
+  take(/\b(?:not|no|non|never|nor|neither|except(?: for)?|excluding|exclude|without|besides|(?:everyone|everybody|anyone|anybody|all|anywhere) but|(?<!\bat )least|\w+n't|cannot|nobody|no one|none)\b(?:[^,.;?!]|\.(?=\d)|(?<=\bst)\.)*?(?=[,;?!]|(?<!\bst)\.(?!\d)|\s(?:but|who|with|whose)\b|$)/g, (whole) => { unread.push(whole.replace(/\0+/g, '…').trim()); });
 }
 
 /** Swimmers named in full, before "Cole" or "Harper" can be mistaken for anything else. Two or more names ask for a comparison, and its address is returned. */
@@ -54,6 +54,8 @@ export function readClassAndGender(q) {
   const { filters: f, store, take, unread } = q;
   const senior = Number(store.asOf.slice(0, 4)) + (Number(store.asOf.slice(5, 7)) >= 7 ? 1 : 0);
   take(/\b(?:in|during|from|since) (?:20[01]\d|202[0-6])\b/g, (whole) => { unread.push(whole); });
+  // "Replace our senior flyer" describes someone already on the team, not the recruit.
+  take(new RegExp(`\\breplac(?:e|es|ing)(?: (?:our|my|the|an?))?(?: (?:graduating|departing|seniors?|best|top))*(?= (?:${ANY_STROKE}|sprint|distance|\\d))`, 'g'));
   const grads = (y) => { if (!f.grads.includes(y)) f.grads.push(y); };
   take(/\b(?:class(?:es)? of |grad(?:uat\w+)?(?: in| year)? )?(20[23]\d)(?:'?s)?(?: grad(?:uate)?s?\b| class\b)?/g, (whole, y) => {
     if (y < senior) unread.push(`${whole.trim()} (already out of high school)`);
@@ -68,6 +70,11 @@ export function readClassAndGender(q) {
 
   take(/\b(?:wom[ae]n|girls?|females?|ladies)(?:'?s)?\b/g, () => { f.gender = 'F'; });
   take(/\b(?:m[ae]n|boys?|males?|guys?)(?:'?s)?\b/g, () => { f.gender = f.gender ? null : 'M'; });
+  // "2027 M 100 fly", but not "100 M"
+  for (const { 0: letter, index } of q.original.matchAll(/(?<![\w'.])(?<!(?<!\d)\d{2,3} )[MWF](?= \d)/g)) {
+    f.gender ??= letter === 'M' ? 'M' : 'F';
+    q.left = `${q.left.slice(0, index)}\0${q.left.slice(index + 1)}`;
+  }
 }
 
 /** States and regions, then commitment, which exclusions have already had their turn at. */
@@ -86,6 +93,8 @@ export function readPlaces(q) {
       q.left = `${q.left.slice(0, match.index)}\0\0${q.left.slice(match.index + 2)}`;
     }
   }
+
+  if (f.states.length || f.team) take(/\b(?:in-state|local)\b/g); // the place says which
 
   take(/\b(?:already |verbally )?committed\b/g, () => { f.committed = true; });
 }
@@ -109,6 +118,7 @@ export function readGrades(q) {
   take(/\b(?:strong|good|high|great) (?:students?|grades|academics|gpas?)\b/g, () => { f.gpaMin = 3.7; });
   // "A 4.0 student", "girls with a 3.9": too small to be a time.
   take(/\b(?:an?|with) ([2-4]\.\d{1,2})\+?(?: students?\b)?(?![\d:%])(?!\s*(?:%|percent|s\b|sec))/g, gpa);
+  take(/(?<![\d:.]|\b(?:drop|cut|improv|shav|lost|by|off|least)\w* )([2-4]\.\d{1,2})\+(?! ?(?:%|percent|s\b|sec))/g, gpa);
   for (const [pattern, major] of MAJORS) take(pattern, () => { f.major = major; });
   take(/\bundecided\b/g, () => { f.major = 'Undecided'; });
 }

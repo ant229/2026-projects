@@ -1,7 +1,7 @@
 // Tidies a question before it is read: clear misspellings, and times said in words.
 
-import { fullName } from '../format.js';
-import { FILLER, STATE_NAMES } from './words.js';
+import { clock, fullName, readClock } from '../format.js';
+import { FILLER, NUMBER_WORDS, STATE_NAMES } from './words.js';
 
 // Words worth correcting when misspelled. Only long ones, so a real word is rarely mistaken for one of these.
 const SPELLINGS = `freestyle freestyler freestylers backstroke backstroker backstrokers breaststroke breaststroker breaststrokers butterfly
@@ -40,8 +40,24 @@ export function correct(question, store) {
   return { text, corrected };
 }
 
+// "23 low" is 23.0 to 23.3, "mid" ends at 23.6, and "high" or "23 point" ends at 23.9.
+const ENDS = { low: 40, mid: 70, high: 100, point: 100 };
+/** "In the 1:50s" is 1:50 to 2:00, while "the 1:52s", "the 22s" and "the 1:52 range" are one second wide. */
+function range(whole, time, ending) {
+  const from = readClock(time);
+  if (from === null || (ending === 's' && !time.includes(':') && time.endsWith('0'))) return whole; // "the 50s" can be races
+  return `between ${clock(from)} and ${clock(from + (ending === 's' && time.endsWith('0') ? 1000 : 100))}`;
+}
+/** Short forms coaches use: "< 54", "two minutes", "sub 5 in the 500" and "23 low". */
+export const spelledOut = (text) => text.replace(/(?:<=|≤) ?(\d[\d:.]*)/g, '$1 or faster').replace(/ ?< ?(?=\d)/g, ' under ')
+  .replace(/\b(one|two|three|four|five|six)(?= min(?:ute)?s?\b)/gi, (word) => NUMBER_WORDS[word.toLowerCase()])
+  .replace(/\b((?:under|sub|below|breaks?|broken?)[ -])(\d)(?= (?:in|on|for) (?:the |a )?(?:100|200|400|500|1000|1650|mile)\b)/gi, '$1$2:00')
+  .replace(/\bin the (\d{1,2}:\d{2}|\d{2})(s| range)\b(?! (?:free|back|breast|fly|im)\w*)/gi, range)
+  .replace(/(?<![\d:.]|\b(?:under|sub|below|over)[ -])(\d:\d{2}|\d{2})[ -](low|mid|high|point)\b(?![ -](?:school|distance))/gi, (whole, time, part) =>
+    (readClock(time) === null ? whole : `under ${clock(readClock(time) + ENDS[part.toLowerCase()])}`));
+
 /** "Under 2 minutes" -> "under 2:00". "Dropped 2 minutes" is an amount, not a time, so it is left alone. */
 export const spokenTimes = (text) => text.replace(/(\d{2}(?:\.\d{1,2})?) ?sec(?:ond)?s?(?= (?:or|and) (?:faster|better|quicker|under|below)\b)/gi, '$1').replace(
-  /(\b(?:under|sub|below|(?:faster|quicker|better|less|slower) than|over|above|break(?:s|ing)?|broken?|beats?|in|at)[ -](?:a )?)(\d{1,2})[ -]min(?:ute)?s?\b(?:(?: and)? (\d{1,2}(?:\.\d{1,2})?) sec(?:ond)?s?\b)?/gi,
+  /(\b(?:under|sub|below|(?:faster|quicker|better|less|slower) than|over|above|break(?:s|ing)?|broken?|beats?|beaten|in|at)[ -](?:a )?)(\d{1,2})[ -]min(?:ute)?s?\b(?:(?: and)? (\d{1,2}(?:\.\d{1,2})?) sec(?:ond)?s?\b)?/gi,
   (_, before, minutes, seconds = '0') => `${before}${minutes}:${seconds.replace(/^\d(?!\d)/, '0$&')}`,
 );

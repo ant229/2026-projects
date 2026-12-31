@@ -52,16 +52,20 @@ export function readDrops(q) {
     if (!m) return {};
     return /^(%|percent)$/.test(m[2] ?? '') ? { percent: +m[1] } : { seconds: +m[1] * (m[2]?.startsWith('min') ? 60 : 1) };
   };
-  take(/\b(?:(?:in|over|during) )?(?:this|the current) (?:season|year)\b|\bso far\b|\brecently\b|\blately\b|\bsince (?:last (?:season|summer|year)|september)\b/g, () => { q.since = 'season'; });
+  take(/\bfaster this (?:season|year) than last(?: (?:season|year))?\b/g, () => { q.drop = {}; q.since = 'season'; });
+  take(/\b(?:(?:in|over|during) )?(?:this|the current) (?:season|year|fall|winter)\b|\bso far\b|\brecently\b|\blately\b|\bsince (?:last (?:season|summer|year)|september)\b/g, () => { q.since = 'season'; });
   take(/\b(?:in |over |during |within )?(?:the )?(?:last|past) (?:12 months|year|twelve months)\b|\byear over year\b/g, () => { q.since = 'year'; });
   take(/\b(?:over|during|across|in) (?:their|the) (?:whole )?careers?\b|\ball[- ]time\b/g, () => { q.since = 'career'; });
-  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*((?:\d+(?:\.\d+)?|\.\d+)\s*(?:%|percent\b|min(?:ute)?s?\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?/g, (whole, size) => {
+  take(/\b(?:have |has |who |are |is )?(?:drop(?:s|ped|ping)?|cut(?:ting)?|improv(?:ed|es?|ing)|shaved|lost|taken off)(?: (?:by|their times?|times?|off))?(?: (?:more than|at least|over|by))?\s*((?:\d+(?:\.\d+)?|\.\d+)\s*(?:%|percent\b|min(?:ute)?s?\b|sec(?:ond)?s?\b|s\b)?)(?: or more)?(?: off)?/g, (whole, size) => {
     if (/^(?:[5-9]\d|\d{3,})$/.test(size.trim())) return false; // "biggest drop 100 free": a distance, not 100 seconds
     q.drop = dropSize(size);
     return undefined;
   });
   take(/\b(?:(?:the )?(?:biggest|largest|best|most|big|huge|fast|quickly|rapidly|really|a lot of|lots of) )?(?:time[- ]?)?(?:drop(?:s|ped|pers?|ping)?|improv(?:ed|ing|es?|ements?|ers?))(?: (?:the )?(?:most|quickly|rapidly|fast|a lot|(?:their )?times?))?(?: time)?\b/g, () => { q.drop ??= {}; });
-  take(/\b(?:getting faster|on the rise|trending(?: up)?|breakout|breaking out|late bloomers?|momentum)\b/g, () => { q.drop ??= {}; });
+  take(/\b(?:getting faster|on the rise|trending(?: up| down)?|breakout|breaking out|late bloomers?|momentum)\b/g, () => { q.drop ??= {}; });
+  take(/\b(?:got(?:ten)?|getting) (?:a lot |much |way )?faster\b/g, () => { q.drop ??= {}; });
+  // A best time this season is a drop from every season before it.
+  if (q.since) take(/\b(?:went|set|swam|hit|had|got) (?:an? )?(?:new )?(?:best times?|personal (?:best|record)s?|prs?|pbs?)\b/g, () => { q.drop ??= {}; });
   if (q.drop) f.sort = 'drop';
 }
 
@@ -74,8 +78,11 @@ export function readFinishAndScoring(q) {
   take(/\b(?:at least |score in |swim )*(\d|one|two|three|four|five|six)(?: or more|\+)? (?:events? (?:that |they |who )?(?:would |could |can )?(?:score|scoring)\w*(?: in)?|scoring events?|conference(?:[- ]level)? events?)(?: (?:at|in) (?:our |the )?(?:conference|conf)(?: meet| championships?)?)?/g, (_, n) => { f.scoringEvents = NUMBER_WORDS[n] ?? +n; });
   take(/\b(?:would |could |can )?scor(?:e|es|ing) in (?:at least )?(\d|one|two|three|four|five|six)(?: or more|\+)? events?(?: (?:at|in) (?:our |the )?(?:conference|conf)(?: meet| championships?)?)?/g, (_, n) => { f.scoringEvents = NUMBER_WORDS[n] ?? +n; });
   take(/\b(?:versatile|versatility|multi-?event)\b/g, () => { f.scoringEvents ??= 3; });
-  take(/\b(?:(?:would|could|can|will|to) )?(?:(?:make|reach|qualify for|get into|in) )?(?:an? |the |our |conference )*([abc])[- ]finals?\b(?: (?:times?|at|in|our|the|conference|championships?|meet)\b)*/g, (_, x) => { q.final = x.toUpperCase(); });
+  take(/\b(?:(?:would|could|can|will|to) )?(?:(?:have )?(?:made?|reach|qualify for|get into|in) )?(?:an? |the |our |conference )*([abc])[- ]finals?\b(?: (?:times?|at|in|our|the|conference|championships?|meet)\b)*/g, (_, x) => { q.final = x.toUpperCase(); });
+  take(/\btop (?:8|eight)(?= (?:at|in) (?:our |the )?conf)/g, () => { q.final = 'A'; }); // eight lanes
+  take(/\bconference[- ](?:level|caliber)\b|\b(?:make an? )?(?:immediate |big )?impact(?= (?:at|in) (?:our |the )?conf)/g, () => { q.final ??= 'C'; });
   take(/\b(?:(?:would|could|can|will|to) )?(?:scor(?:e|es|ing|ers?)|(?:make|reach) (?:a |the )?finals?)\b(?: (?:points|for us|at|in|our|the|conference|conf|championships?|meet)\b)*/g, () => { q.final ??= 'C'; });
+  if (q.final) take(/\b(?:right away|immediately)\b/g);
   if (q.final) take(/\b(?:at|in) (?:our |the |a )?(?:conference|conf|championships?)(?: (?:meet|championships?))?\b/g);
 }
 
@@ -108,7 +115,8 @@ export function readTimes(q) {
   });
   take(new RegExp(`\\b${T}\\s*(?:or|and)\\s+(?:(?:faster|better|quicker)\\b|(?:under|below)\\b(?!\\s+\\d))`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   take(new RegExp(`\\b(?:slower than|over|above|at least)\\s+(?:a\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ atLeast: readClock(a) }, whole, at));
-  take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));
+  take(new RegExp(`\\b(?:is |are |go(?:es)? |been |swims? |times? )*(?:under|sub|below|faster than|quicker than|better than|broken|broke|breaks?|beats?|beaten|less than)[\\s-]*(?:a\\s+|of\\s+)?${T}(?![\\d:%])`, 'g'), (whole, a, at) => addTime({ under: readClock(a) }, whole, at));
+  take(new RegExp(`\\b(?:around|about)\\s+${T}(?=\\s+in\\s+(?:the|a)\\b)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
   take(new RegExp(`(?<=\\b(?:${ANY_STROKE}) )(?:in|at|of)\\s+(\\d{2}(?:\\.\\d{1,2})?)(?=\\s*(?:,|and|or)\\s)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
 
   take(new RegExp(`(?<=\\b(?:${LEG_WORD})(?: (?:leg|split))? )(?:in|at)\\s+${T}(?=\\s+(?:on|in|of|from) [^,;]{0,20}\\brelay)`, 'g'), (whole, a, at) => addTime({ under: readClock(a) + 1 }, whole, at));
