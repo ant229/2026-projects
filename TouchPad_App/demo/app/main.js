@@ -223,6 +223,8 @@ async function load() {
     page.innerHTML = html`<section class="band" role="alert"><h2>The sample data did not load</h2>
       <p class="lead">${error.message.replace(/\.?$/, '.')} Check your connection. Your question is still in the box.</p>
       <p class="actions"><button class="button" id="reload">Load it again</button></p></section>`;
+    // Every connection problem has its own message, so a TypeError is a fault in this code. app/report.js passes it on.
+    if (error instanceof TypeError) reportError(error);
     return;
   }
   followCoach(store);

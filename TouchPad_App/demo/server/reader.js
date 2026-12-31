@@ -10,8 +10,12 @@ const TIME_LIMIT = 18_000; // the page gives up at 20 seconds
 function parseReply(text) {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
-  if (start < 0 || end < start) throw new Error('Claude did not answer with filters');
-  return JSON.parse(text.slice(start, end + 1));
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch {
+    // The parser's own message can quote the reply, and so the question, which must stay out of logs and alerts.
+    throw new Error('Claude did not answer with filters');
+  }
 }
 
 /** The search already on the page, with anything that is not a real filter removed. */

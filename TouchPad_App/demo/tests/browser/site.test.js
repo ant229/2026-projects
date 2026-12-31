@@ -227,9 +227,9 @@ test('clicking around at random never breaks a page', () => Promise.all([11, 12,
   const { number } = random(seed);
   const steps = [];
   for (let i = 0; i < 150; i++) {
-    // Chosen and pressed in one go, or the page could change in between.
+    // Chosen and pressed in one go, or the page could change in between. The privacy policy is a separate page, so links to it are left out.
     steps.push(await page.evaluate(async ([which, value]) => {
-      const seen = [...document.querySelectorAll('a, button, select, input[type=checkbox]')].filter((x) => x.offsetParent && !x.disabled);
+      const seen = [...document.querySelectorAll('a:not([href^="privacy.html"]), button, select, input[type=checkbox]')].filter((x) => x.offsetParent && !x.disabled);
       const chosen = seen[Math.floor(which * seen.length)];
       const name = `${location.hash} ${chosen.tagName} ${chosen.id || chosen.innerText.slice(0, 40)}`;
       if (chosen.tagName === 'SELECT') {
@@ -248,3 +248,23 @@ test('clicking around at random never breaks a page', () => Promise.all([11, 12,
     assert.ok(menus, `empty menu after ${path}`);
   }
 }, { prepare: (page) => claude(page, json(501, {})) }))));
+
+test('a broken page is reported once, without the rest of its address', async () => {
+  const reports = [];
+  const prepare = (page) => page.route('**/api/problem', (route) => { reports.push(route.request().postDataJSON()); route.fulfill({ status: 204 }); });
+  const fail = (filename) => dispatchEvent(new ErrorEvent('error', { message: 'broke', filename }));
+  await visit(async (page) => {
+    await page.evaluate(fail, 'chrome-extension://someone/else.js');
+    for (let i = 0; i < 2; i++) await page.evaluate(fail, `${site}/app/main.js`);
+    await page.waitForTimeout(300);
+  }, { prepare, hash: '#browse-private' });
+  assert.deepEqual(reports.map((r) => [r.message, r.page]), [['broke', '#browse']]);
+});
+
+test('the footer leads to the privacy policy and its contact section', async () => {
+  await visit(async (page) => {
+    await page.getByRole('link', { name: 'Contact' }).click();
+    await page.getByRole('heading', { name: 'Contact' }).waitFor();
+    assert.equal(await page.locator('.policy a[href^="mailto:"]').count(), 1);
+  });
+});
